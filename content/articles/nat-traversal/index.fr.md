@@ -3,7 +3,7 @@ title = "P2P: Trouver une porte dans le mur"
 date = '2026-09-27'
 draft = false
 description = "Pourquoi deux machines sur Internet ne peuvent pas toujours se parler directement, et comment le NAT traversal tente de résoudre le problème."
-tags = ["P2P", "Réseau", "Go"]
+tags = ["p2p", "réseau", "go"]
 toc = true
 readingTime = true
 +++

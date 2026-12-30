@@ -7,9 +7,9 @@
   <div class="shelf-controls" hidden>
     <input class="shelf-search" type="search" placeholder="{{ i18n "shelfSearch" }}" aria-label="{{ i18n "shelfSearch" }}">
     <div class="shelf-filters" data-filter="medium">
-      <button type="button" class="shelf-chip is-active" data-value="">{{ i18n "shelfAll" }} <span>{{ len $pages }}</span></button>
+      <button type="button" class="shelf-chip is-active" data-value="">{{ i18n "shelfAll" | lower }} <span>{{ len $pages }}</span></button>
       {{ range $mediums }}{{ $n := len (where $pages "Params.medium" .) }}{{ if $n }}
-      <button type="button" class="shelf-chip" data-value="{{ . }}">{{ i18n (printf "shelfMedium%s" (title .)) }} <span>{{ $n }}</span></button>
+      <button type="button" class="shelf-chip" data-value="{{ . }}">{{ i18n (printf "shelfMedium%s" (title .)) | lower }} <span>{{ $n }}</span></button>
       {{ end }}{{ end }}
     </div>
   </div>
@@ -17,16 +17,18 @@
   <ul class="shelf-list">
     {{ range $p := $pages }}
     {{ $m := $p.Params.medium | default "other" }}
-    <li class="shelf-item" data-medium="{{ $m }}"
+    <li class="post-item shelf-item" data-medium="{{ $m }}"
         data-text="{{ lower (delimit (slice $p.Title ($p.Params.author | default "") ($p.Description | default "") (delimit ($p.Params.tags | default slice) " ")) " ") }}">
-      <div class="shelf-item__header">
-        <span class="shelf-medium">[{{ i18n (printf "shelfMedium%s" (title $m)) | upper }}]</span>
-        {{ with $p.Params.link }}<a class="shelf-item__title" href="{{ . }}" target="_blank" rel="noopener">{{ $p.Title }}</a>{{ else }}<span class="shelf-item__title">{{ $p.Title }}</span>{{ end }}
-        {{ with $p.Params.author }}<span class="shelf-item__author">— {{ . }}</span>{{ end }}
-        {{ with $p.Params.year }}<span class="shelf-item__year">({{ . }})</span>{{ end }}
+      <span class="post-item__date">{{ i18n (printf "shelfMedium%s" (title $m)) | lower }}</span>
+      <div class="post-item__body">
+        {{ with $p.Params.link }}<a class="post-item__title" href="{{ . }}" target="_blank" rel="noopener">{{ $p.Title }}</a>{{ else }}<span class="post-item__title">{{ $p.Title }}</span>{{ end }}
+        {{ with $p.Description }}<p class="post-item__desc">{{ . }}</p>{{ end }}
+        <div class="shelf-meta">
+          {{- with $p.Params.author }}<span>{{ . }}</span>{{ end -}}
+          {{- with $p.Params.year }}<span>{{ . }}</span>{{ end -}}
+          {{- with $p.Params.tags }}<span class="tag-list">{{ range . }}<a class="tag-pill" href="{{ relLangURL (printf "tags/%s/" (. | urlize)) }}">{{ . }}</a>{{ end }}</span>{{ end -}}
+        </div>
       </div>
-      {{ with $p.Description }}<p class="shelf-item__desc">{{ . }}</p>{{ end }}
-      {{ partial "tags.html" $p }}
     </li>
     {{ end }}
   </ul>

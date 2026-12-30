@@ -171,37 +171,33 @@ h4:hover .anchor, h5:hover .anchor, h6:hover .anchor { visibility: visible; }
 
 /* ─── Shelf ──────────────────────────────────────────────────────────────────── */
 
-.shelf-controls { display: flex; flex-direction: column; gap: 0.6rem; margin: 1rem 0 1.4rem; }
+.shelf-controls { display: flex; flex-direction: column; gap: 0.7rem; margin: 1rem 0 1rem; }
 .shelf-search {
   font: inherit; font-size: calc(var(--font-size) * 0.9);
-  padding: 0.4rem 0.6rem; color: var(--foreground); background: transparent;
-  border: 1px solid var(--code-border); border-radius: var(--radius-sm);
+  padding: 0.3rem 0; color: var(--foreground); background: transparent;
+  border: none; border-bottom: 1px solid var(--code-border); border-radius: 0; outline: none;
 }
-.shelf-filters { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.shelf-search:focus { border-bottom-color: var(--accent); }
+.shelf-filters { display: flex; flex-wrap: wrap; gap: 0 0.9rem; }
 .shelf-chip {
-  font: inherit; font-size: calc(var(--font-size) * 0.78); cursor: pointer;
-  padding: 1px 8px; border-radius: var(--radius-sm); background: transparent;
-  color: color-mix(in srgb, var(--foreground) 60%, transparent);
-  border: 1px solid color-mix(in srgb, var(--foreground) 20%, transparent);
+  font: inherit; font-size: calc(var(--font-size) * 0.8); cursor: pointer;
+  padding: 0; border: none; background: none;
+  color: color-mix(in srgb, var(--foreground) 50%, transparent);
 }
 .shelf-chip span { opacity: 0.6; }
-.shelf-chip:hover { color: var(--accent); border-color: var(--accent); }
-.shelf-chip.is-active { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.shelf-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 1.2rem; }
-.shelf-item { margin: 0; }
+.shelf-chip:hover, .shelf-chip.is-active { color: var(--accent); }
+.shelf-list { list-style: none; padding: 0; margin: 0; }
+.shelf-item { margin: 0; border-bottom: none; padding: 0.9rem 0; }
 .shelf-item[hidden] { display: none; }
 .shelf-item::before { content: none; }
-.shelf-item__header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4rem; }
-.shelf-medium, .shelf-item__author, .shelf-item__year {
-  font-size: calc(var(--font-size) * 0.85);
+.shelf-meta {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; margin-top: 4px;
+  font-size: calc(var(--font-size) * 0.72);
   color: color-mix(in srgb, var(--foreground) 40%, transparent);
 }
-.shelf-item__title { color: var(--foreground); text-decoration: none; }
-a.shelf-item__title:hover { color: var(--accent); }
-.shelf-item__desc {
-  margin: 0.2rem 0 0; font-size: calc(var(--font-size) * 0.85); font-style: italic;
-  color: color-mix(in srgb, var(--foreground) 55%, transparent);
-}
+.shelf-meta > * + *::before { content: "·"; margin-right: 0.5rem; opacity: 0.7; }
+.shelf-meta .tag-list { display: inline; margin-top: 0; }
+.shelf-meta .tag-pill + .tag-pill { margin-left: 0.6rem; }
 .shelf-empty { color: color-mix(in srgb, var(--foreground) 45%, transparent); font-style: italic; }
 
 
@@ -209,7 +205,6 @@ a.shelf-item__title:hover { color: var(--accent); }
 
 /* ─── Tags ───────────────────────────────────────────────────────────────────── */
 
-.tag-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .tag-pill {
   font-size: calc(var(--font-size) * 0.75);
   color: var(--accent);
@@ -220,6 +215,14 @@ a.shelf-item__title:hover { color: var(--accent); }
   transition: background 0.15s;
 }
 .tag-pill:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tag-list { display: flex; flex-wrap: wrap; gap: 0 0.7rem; margin-top: 4px; }
+.tag-list .tag-pill {
+  border: none; padding: 0; border-radius: 0;
+  font-size: calc(var(--font-size) * 0.72);
+  color: color-mix(in srgb, var(--foreground) 40%, transparent);
+}
+.tag-list .tag-pill::before { content: "#"; opacity: 0.6; }
+.tag-list .tag-pill:hover { background: none; color: var(--accent); }
 
 .tag-terms-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem; }
 .tag-terms-item { display: flex; align-items: center; gap: 4px; }
