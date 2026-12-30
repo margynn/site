@@ -5,7 +5,8 @@
 {{ with .Params.noindex }}<meta name="robots" content="noindex">{{ end }}
 <link rel="canonical" href="{{ .Permalink }}">
 
-<script>document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")</script>
+<script>if(location.pathname==="/"){var l=localStorage.getItem("lang");if(l&&l!=="en")location.replace("/"+l+"/")}document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")</script>
+<link rel="preload" href="/fonts/GeistMono-Latin.woff2" as="font" type="font/woff2" crossorigin>
 {{ $css := resources.Match "css/*.css" | resources.Concat "css/bundle.css" | minify | fingerprint -}}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
 <link rel="icon" type="image/svg+xml" href="{{ "favicon-dark.svg" | absURL }}" id="favicon-svg">

@@ -17,7 +17,7 @@
   <div class="shelf-list">
     {{ range $pages }}
     {{ $m := .Params.medium | default "other" }}
-    <article class="item" data-medium="{{ $m }}" data-text="{{ lower (delimit (slice .Title (.Params.author | default "") .Description (delimit (.Params.tags | default slice) " ")) " ") }}">
+    <article class="item" data-medium="{{ $m }}" data-text="{{ delimit (slice .Title (.Params.author | default "") .Description (string (.Params.year | default "")) (delimit (.Params.tags | default slice) " ")) " " }}">
       <span class="item__aside">{{ i18n (printf "shelfMedium%s" (title $m)) | lower }}</span>
       <div>
         <a class="item__title" href="{{ .Params.link }}" target="_blank" rel="noopener">{{ .Title }}</a>
@@ -37,13 +37,15 @@
 (() => {
   const root = document.querySelector('.shelf');
   const items = [...root.querySelector('.shelf-list').children], empty = root.querySelector('.shelf-empty');
-  let medium = '', q = '';
+  const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  items.forEach(el => el.dataset.text = norm(el.dataset.text));
+  let medium = '', words = [];
   root.querySelector('.shelf-controls').hidden = false;
   const apply = () => {
     let n = 0;
     for (const el of items) {
       const ok = (!medium || el.dataset.medium === medium) &&
-                 el.dataset.text.includes(q);
+                 words.every(w => el.dataset.text.includes(w));
       el.hidden = !ok; n += ok;
     }
     empty.hidden = n > 0;
@@ -54,7 +56,7 @@
     filters.querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
     medium = b.dataset.value; apply();
   });
-  root.querySelector('.shelf-search').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); apply(); });
+  root.querySelector('.shelf-search').addEventListener('input', e => { words = norm(e.target.value).split(/\s+/).filter(Boolean); apply(); });
 })();
 </script>
 {{ end }}

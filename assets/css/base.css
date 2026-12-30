@@ -25,7 +25,7 @@
   --dim: color-mix(in srgb, var(--foreground) 55%, transparent);
   --code-border: color-mix(in srgb, var(--foreground) 10%, transparent);
   --font-size: 0.875rem;
-  --fs-xs: calc(var(--font-size) * 0.72);
+  --fs-xs: calc(var(--font-size) * 0.8);
   --fs-sm: calc(var(--font-size) * 0.8);
   --fs-md: calc(var(--font-size) * 0.85);
   --line-height: 1.35em;
@@ -218,6 +218,10 @@ hr {
 .header__nav-link:hover { color: var(--foreground); }
 .header__nav-link--active, .header__nav-link--active:hover { color: var(--accent); }
 .header__right { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+@media (max-width: 684px) {
+  .header { gap: 0.6rem 1rem; }
+  .header__nav { order: 3; width: 100%; gap: 0.25rem 1rem; }
+}
 @media print { .header { display: none; } }
 
 .lang-selector { display: flex; gap: 3px; padding: 0 4px; }
