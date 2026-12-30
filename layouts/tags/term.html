@@ -1,26 +1,5 @@
 {{ define "main" }}
-<div class="tag-page">
-  <h1 class="post-title">#{{ .Title }}</h1>
-
-  {{ $labels := dict "articles" (i18n "feedArticles") "thoughts" (i18n "feedThoughts") }}
-  <div class="home-feed">
-    {{ range .Paginator.Pages }}
-    {{ $section := .Section }}
-    <div class="home-feed__item">
-      {{ if eq $section "shelf" }}
-      <span class="home-feed__type">[{{ i18n (printf "shelfMedium%s" (title (.Params.medium | default "other"))) | lower }}]</span>
-        {{ if .Params.link }}<a class="home-feed__title" href="{{ .Params.link }}" target="_blank" rel="noopener">{{ .Title }}</a>{{ else }}<span class="home-feed__title">{{ .Title }}</span>{{ end }}
-      {{ else }}
-      <span class="home-feed__type">[{{ index $labels $section | default $section }}]</span>
-        {{ if .Title }}
-        <a class="home-feed__title" href="{{ .Permalink }}">{{ .Title | markdownify }}</a>
-        {{ else }}
-        <a class="home-feed__title home-feed__title--untitled" href="{{ .Permalink }}">{{ .Summary | plainify | truncate 60 "…" }}</a>
-        {{ end }}
-      {{ end }}
-    </div>
-    {{ end }}
-  </div>
-  {{ partial "pagination.html" . }}
-</div>
+<h1 class="post-title">#{{ .Title }}</h1>
+<div class="feed">{{ range .Paginator.Pages }}{{ partial "feed-item.html" . }}{{ end }}</div>
+{{ partial "paginator.html" . }}
 {{ end }}

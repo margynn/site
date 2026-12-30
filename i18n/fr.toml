@@ -1,99 +1,25 @@
-# Home sections
-[latestPosts]
-other = "Derniers articles"
-
-[allPosts]
-other = "Tous les articles"
-
-[projects]
-other = "Projets"
-
-[allProjects]
-other = "Tous les projets"
-
-# Post meta
 [readMore]
 other = "Lire la suite"
-
 [readOtherPosts]
 other = "Lire d'autres articles"
-
 [minRead]
 other = "min de lecture"
-
 [words]
 other = "mots"
-
-# Navigation
-[menuMore]
-other = "Voir plus"
-
-[menuArticles]
-other = "Articles"
-
-[menuProjects]
-other = "Projets"
-
-[menuThoughts]
-other = "Traces"
-
-# Month names
-[monthJan]
-other = "janv."
-[monthFeb]
-other = "févr."
-[monthMar]
-other = "mars"
-[monthApr]
-other = "avr."
-[monthMay]
-other = "mai"
-[monthJun]
-other = "juin"
-[monthJul]
-other = "juil."
-[monthAug]
-other = "août"
-[monthSep]
-other = "sept."
-[monthOct]
-other = "oct."
-[monthNov]
-other = "nov."
-[monthDec]
-other = "déc."
-
-
-# Actions
-[open]
-other = "Ouvrir"
-
 [tableOfContents]
 other = "Sommaire"
-
-# Pagination
 [newerPosts]
 other = "Plus récent"
 [olderPosts]
 other = "Plus ancien"
-
-# 404
 [notFound]
 other = "Page introuvable"
 [backHome]
 other = "Retour à l'accueil"
-
-# Feed section labels
-[feedPosts]
-other = "article"
-
 [feedArticles]
 other = "article"
-
 [feedThoughts]
 other = "trace"
-
-# Shelf
 [shelfAll]
 other = "Tout"
 [shelfSearch]
@@ -118,5 +44,3 @@ other = "Podcast"
 other = "Outil"
 [shelfMediumOther]
 other = "Autre"
-[menuShelf]
-other = "Étagère"

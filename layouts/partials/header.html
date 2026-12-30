@@ -1,21 +1,23 @@
 <header class="header">
-  <div class="header__inner">
-    <a href="{{ if $.Site.Params.Logo.LogoHomeLink }}{{ $.Site.Params.Logo.LogoHomeLink }}{{ else }}{{ $.Site.BaseURL }}{{ end }}">
-      <div class="logo">{{ with $.Site.Params.Logo.logoText }}{{ . }}{{ else }}Terminal{{ end }}</div>
-    </a>
-    {{ if len $.Site.Menus }}
-    <nav class="header__nav">
-      {{ range $.Site.Menus.main }}
-        {{ $active := eq $.Page.Section .Identifier }}
-        <a class="header__nav-link{{ if $active }} header__nav-link--active{{ end }}" href="{{ .URL }}">{{ .Name }}</a>
-      {{ end }}
-    </nav>
+  <a class="logo" href="{{ site.Home.RelPermalink }}">~/</a>
+  <nav class="header__nav">
+    {{ range site.Menus.main }}
+    <a class="header__nav-link{{ if eq $.Section .Identifier }} header__nav-link--active{{ end }}" href="{{ .URL }}">{{ .Name }}</a>
     {{ end }}
-    <div class="header__right">
-      {{ if and $.Site.Params.showLanguageSelector (len $.Site.Home.AllTranslations) }}
-        {{ partial "language-menu.html" . }}
+  </nav>
+  <div class="header__right">
+    <div class="lang-selector">
+      {{ range $i, $s := hugo.Sites }}
+      {{ if $i }}<span>|</span>{{ end }}
+      {{ $lang := $s.Language.Lang }}
+      {{ if eq $lang site.Language.Lang }}
+      <span class="lang-selector__active">{{ upper $lang }}</span>
+      {{ else }}
+      {{ $url := $s.Home.Permalink }}{{ with index (where $.AllTranslations "Language.Lang" $lang) 0 }}{{ $url = .Permalink }}{{ end }}
+      <a class="lang-selector__link" href="{{ $url }}" data-lang-switch="{{ $lang }}">{{ upper $lang }}</a>
       {{ end }}
-      {{ partial "theme-switcher.html" . }}
+      {{ end }}
     </div>
+    <button class="theme-cycle" id="theme-cycle" title="Switch theme" aria-label="Switch theme">{{ os.ReadFile "static/icons/theme.svg" | safeHTML }}</button>
   </div>
 </header>

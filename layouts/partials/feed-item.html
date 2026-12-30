@@ -1,0 +1,11 @@
+{{ $labels := dict "articles" (i18n "feedArticles") "thoughts" (i18n "feedThoughts") }}
+<div class="feed__item">
+  {{ if eq .Section "shelf" }}
+  <span class="feed__type">[{{ i18n (printf "shelfMedium%s" (title (.Params.medium | default "other"))) | lower }}]</span>
+  <a class="feed__title" href="{{ .Params.link }}" target="_blank" rel="noopener">{{ .Title }}</a>
+  {{ else }}
+  <span class="feed__type">[{{ index $labels .Section | default .Section }}]</span>
+  {{ with .Title }}<a class="feed__title" href="{{ $.RelPermalink }}">{{ . | markdownify }}</a>
+  {{ else }}<a class="feed__title feed__title--untitled" href="{{ .RelPermalink }}">{{ .Summary | plainify | truncate 60 "…" }}</a>{{ end }}
+  {{ end }}
+</div>
