@@ -34,12 +34,6 @@ other = "Articles"
 [menuProjects]
 other = "Projets"
 
-[menuBookmarks]
-other = "Favoris"
-
-[menuReading]
-other = "Lectures"
-
 [menuThoughts]
 other = "Traces"
 
@@ -69,34 +63,6 @@ other = "nov."
 [monthDec]
 other = "déc."
 
-# Reading statuses
-[readingStatusReading]
-other = "En cours"
-
-[readingStatusRead]
-other = "Lu"
-
-[readingStatusWantToRead]
-other = "À lire"
-
-[readingStatusDropped]
-other = "Abandonné"
-
-# Bookmark types
-[bookmarkTypeVideo]
-other = "Vidéo"
-[bookmarkTypeArticle]
-other = "Article"
-[bookmarkTypeBlog]
-other = "Blog"
-[bookmarkTypePaper]
-other = "Papier"
-[bookmarkTypeTool]
-other = "Outil"
-[bookmarkTypePodcast]
-other = "Podcast"
-[bookmarkTypeOther]
-other = "Autre"
 
 # Actions
 [open]
@@ -127,8 +93,30 @@ other = "article"
 [feedThoughts]
 other = "trace"
 
-[feedBookmarks]
-other = "lien"
-
-[feedReading]
-other = "lecture"
+# Shelf
+[shelfAll]
+other = "Tout"
+[shelfSearch]
+other = "Titre, auteur, tag…"
+[shelfEmpty]
+other = "Aucun résultat."
+[shelfMediumBook]
+other = "Livre"
+[shelfMediumArticle]
+other = "Article"
+[shelfMediumBlog]
+other = "Blog"
+[shelfMediumPaper]
+other = "Papier"
+[shelfMediumVideo]
+other = "Vidéo"
+[shelfMediumTalk]
+other = "Conférence"
+[shelfMediumPodcast]
+other = "Podcast"
+[shelfMediumTool]
+other = "Outil"
+[shelfMediumOther]
+other = "Autre"
+[menuShelf]
+other = "Étagère"

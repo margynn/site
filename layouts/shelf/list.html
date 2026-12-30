@@ -1,0 +1,58 @@
+{{ define "main" }}
+{{ $mediums := slice "book" "article" "blog" "paper" "video" "talk" "podcast" "tool" "other" }}
+{{ $pages := .RegularPages.ByDate.Reverse }}
+<div class="shelf">
+  {{ with .Content }}<div class="index-content">{{ . }}</div>{{ end }}
+
+  <div class="shelf-controls" hidden>
+    <input class="shelf-search" type="search" placeholder="{{ i18n "shelfSearch" }}" aria-label="{{ i18n "shelfSearch" }}">
+    <div class="shelf-filters" data-filter="medium">
+      <button type="button" class="shelf-chip is-active" data-value="">{{ i18n "shelfAll" }} <span>{{ len $pages }}</span></button>
+      {{ range $mediums }}{{ $n := len (where $pages "Params.medium" .) }}{{ if $n }}
+      <button type="button" class="shelf-chip" data-value="{{ . }}">{{ i18n (printf "shelfMedium%s" (title .)) }} <span>{{ $n }}</span></button>
+      {{ end }}{{ end }}
+    </div>
+  </div>
+
+  <ul class="shelf-list">
+    {{ range $p := $pages }}
+    {{ $m := $p.Params.medium | default "other" }}
+    <li class="shelf-item" data-medium="{{ $m }}"
+        data-text="{{ lower (delimit (slice $p.Title ($p.Params.author | default "") ($p.Description | default "") (delimit ($p.Params.tags | default slice) " ")) " ") }}">
+      <div class="shelf-item__header">
+        <span class="shelf-medium">[{{ i18n (printf "shelfMedium%s" (title $m)) | upper }}]</span>
+        {{ with $p.Params.link }}<a class="shelf-item__title" href="{{ . }}" target="_blank" rel="noopener">{{ $p.Title }}</a>{{ else }}<span class="shelf-item__title">{{ $p.Title }}</span>{{ end }}
+        {{ with $p.Params.author }}<span class="shelf-item__author">— {{ . }}</span>{{ end }}
+        {{ with $p.Params.year }}<span class="shelf-item__year">({{ . }})</span>{{ end }}
+      </div>
+      {{ with $p.Description }}<p class="shelf-item__desc">{{ . }}</p>{{ end }}
+      {{ partial "tags.html" $p }}
+    </li>
+    {{ end }}
+  </ul>
+  <p class="shelf-empty" hidden>{{ i18n "shelfEmpty" }}</p>
+</div>
+<script>
+(() => {
+  const root = document.querySelector('.shelf'), list = root.querySelector('.shelf-list');
+  const items = [...list.children], empty = root.querySelector('.shelf-empty');
+  const state = { medium: '', q: '' };
+  root.querySelector('.shelf-controls').hidden = false;
+  const apply = () => {
+    let n = 0;
+    for (const el of items) {
+      const ok = (!state.medium || el.dataset.medium === state.medium) &&
+                 (!state.q || el.dataset.text.includes(state.q));
+      el.hidden = !ok; n += ok;
+    }
+    empty.hidden = n > 0;
+  };
+  root.querySelectorAll('.shelf-filters').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    g.querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
+    state[g.dataset.filter] = b.dataset.value; apply();
+  }));
+  root.querySelector('.shelf-search').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); apply(); });
+})();
+</script>
+{{ end }}

@@ -56,20 +56,15 @@ name = "Projects"
 url = "/projects"
 weight = 2
 [[languages.en.menu.main]]
-identifier = "bookmarks"
-name = "Bookmarks"
-url = "/bookmarks"
+identifier = "shelf"
+name = "Shelf"
+url = "/shelf"
 weight = 3
-[[languages.en.menu.main]]
-identifier = "reading"
-name = "Reading"
-url = "/reading"
-weight = 4
 [[languages.en.menu.main]]
 identifier = "thoughts"
 name = "Traces"
 url = "/thoughts"
-weight = 5
+weight = 4
 
 [languages.fr]
 title = "Martin Guyard"
@@ -90,17 +85,12 @@ name = "Projets"
 url = "/fr/projects"
 weight = 2
 [[languages.fr.menu.main]]
-identifier = "bookmarks"
-name = "Favoris"
-url = "/fr/bookmarks"
+identifier = "shelf"
+name = "Étagère"
+url = "/fr/shelf"
 weight = 3
-[[languages.fr.menu.main]]
-identifier = "reading"
-name = "Lectures"
-url = "/fr/reading"
-weight = 4
 [[languages.fr.menu.main]]
 identifier = "thoughts"
 name = "Traces"
 url = "/fr/thoughts"
-weight = 5
+weight = 4

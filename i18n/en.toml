@@ -34,12 +34,6 @@ other = "Articles"
 [menuProjects]
 other = "Projects"
 
-[menuBookmarks]
-other = "Bookmarks"
-
-[menuReading]
-other = "Reading"
-
 [menuThoughts]
 other = "Traces"
 
@@ -69,34 +63,6 @@ other = "Nov"
 [monthDec]
 other = "Dec"
 
-# Reading statuses
-[readingStatusReading]
-other = "Currently Reading"
-
-[readingStatusRead]
-other = "Read"
-
-[readingStatusWantToRead]
-other = "Want to Read"
-
-[readingStatusDropped]
-other = "Dropped"
-
-# Bookmark types
-[bookmarkTypeVideo]
-other = "Video"
-[bookmarkTypeArticle]
-other = "Article"
-[bookmarkTypeBlog]
-other = "Blog"
-[bookmarkTypePaper]
-other = "Paper"
-[bookmarkTypeTool]
-other = "Tool"
-[bookmarkTypePodcast]
-other = "Podcast"
-[bookmarkTypeOther]
-other = "Other"
 
 # Actions
 [open]
@@ -127,8 +93,30 @@ other = "article"
 [feedThoughts]
 other = "trace"
 
-[feedBookmarks]
-other = "bookmark"
-
-[feedReading]
-other = "reading"
+# Shelf
+[shelfAll]
+other = "All"
+[shelfSearch]
+other = "Search title, author, tag…"
+[shelfEmpty]
+other = "Nothing matches."
+[shelfMediumBook]
+other = "Book"
+[shelfMediumArticle]
+other = "Article"
+[shelfMediumBlog]
+other = "Blog"
+[shelfMediumPaper]
+other = "Paper"
+[shelfMediumVideo]
+other = "Video"
+[shelfMediumTalk]
+other = "Talk"
+[shelfMediumPodcast]
+other = "Podcast"
+[shelfMediumTool]
+other = "Tool"
+[shelfMediumOther]
+other = "Other"
+[menuShelf]
+other = "Shelf"
