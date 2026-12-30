@@ -172,7 +172,7 @@ This is a **note** — no title, just a side remark.
 ## Collapse
 
 {{< collapse title="Click to expand this section" >}}
-This content is hidden by default. Useful for long optional details, spoilers, or supplementary information that clutters the flow if always visible.
+This content is hidden by default. Useful for long optional details or supplementary information that clutters the flow if always visible.
 
 You can put **any markdown** here, including `code` and lists.
 {{< /collapse >}}
@@ -207,12 +207,6 @@ Content "/content/posts/my-post.en.md" created
 $ hugo server -D
 Web Server is available at http://localhost:1313/
 {{< /terminal >}}
-
----
-
-## Spoiler
-
-The answer is: {{< spoiler >}}42{{< /spoiler >}}
 
 ---
 
