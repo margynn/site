@@ -1,7 +1,1 @@
-{{ with .Params.tags }}
-<div class="tag-list">
-  {{ range . }}
-  <a class="tag-pill" href="{{ relLangURL (printf "tags/%s/" (. | urlize)) }}">{{ . }}</a>
-  {{ end }}
-</div>
-{{ end }}
+{{ with .Params.tags }}<span class="tag-list">{{ range . }}<a class="tag" href="{{ relLangURL (printf "tags/%s/" (urlize .)) }}">{{ . }}</a>{{ end }}</span>{{ end }}

@@ -1,0 +1,62 @@
+{{ define "main" }}
+{{ $mediums := slice "book" "article" "blog" "paper" "video" "talk" "podcast" "tool" "other" }}
+{{ $pages := .RegularPages.ByDate.Reverse }}
+<div class="shelf">
+  {{ with .Content }}<div class="index-content">{{ . }}</div>{{ end }}
+
+  <div class="shelf-controls" hidden>
+    <input class="shelf-search" type="search" placeholder="{{ i18n "shelfSearch" }}" aria-label="{{ i18n "shelfSearch" }}">
+    <div class="shelf-filters">
+      <button type="button" class="shelf-filter is-active" data-value="">{{ i18n "shelfAll" | lower }} <span>{{ len $pages }}</span></button>
+      {{ range $mediums }}{{ $n := len (where $pages "Params.medium" .) }}{{ if $n }}
+      <button type="button" class="shelf-filter" data-value="{{ . }}">{{ i18n (printf "shelfMedium%s" (title .)) | lower }} <span>{{ $n }}</span></button>
+      {{ end }}{{ end }}
+    </div>
+  </div>
+
+  <div class="shelf-list">
+    {{ range $pages }}
+    {{ $m := .Params.medium | default "other" }}
+    <article class="item" data-medium="{{ $m }}" data-text="{{ delimit (slice .Title (.Params.author | default "") .Description (string (.Params.year | default "")) (delimit (.Params.tags | default slice) " ")) " " }}">
+      <span class="item__aside">{{ i18n (printf "shelfMedium%s" (title $m)) | lower }}</span>
+      <div>
+        <a class="item__title" href="{{ .Params.link }}" target="_blank" rel="noopener">{{ .Title }}</a>
+        {{ with .Description }}<p class="item__desc">{{ . }}</p>{{ end }}
+        <div class="item__meta">
+          {{- with .Params.author }}<span>{{ . }}</span>{{ end -}}
+          {{- with .Params.year }}<span>{{ . }}</span>{{ end -}}
+          {{- partial "tags.html" . -}}
+        </div>
+      </div>
+    </article>
+    {{ end }}
+  </div>
+  <p class="shelf-empty" hidden>{{ i18n "shelfEmpty" }}</p>
+</div>
+<script>
+(() => {
+  const root = document.querySelector('.shelf');
+  const items = [...root.querySelector('.shelf-list').children], empty = root.querySelector('.shelf-empty');
+  const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  items.forEach(el => el.dataset.text = norm(el.dataset.text));
+  let medium = '', words = [];
+  root.querySelector('.shelf-controls').hidden = false;
+  const apply = () => {
+    let n = 0;
+    for (const el of items) {
+      const ok = (!medium || el.dataset.medium === medium) &&
+                 words.every(w => el.dataset.text.includes(w));
+      el.hidden = !ok; n += ok;
+    }
+    empty.hidden = n > 0;
+  };
+  const filters = root.querySelector('.shelf-filters');
+  filters.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    filters.querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
+    medium = b.dataset.value; apply();
+  });
+  root.querySelector('.shelf-search').addEventListener('input', e => { words = norm(e.target.value).split(/\s+/).filter(Boolean); apply(); });
+})();
+</script>
+{{ end }}

@@ -1,0 +1,4 @@
+{{ $ctx := dict "prevText" (i18n "newerPosts") "nextText" (i18n "olderPosts") }}
+{{ with .Paginator.Prev }}{{ $ctx = merge $ctx (dict "prevURL" .URL) }}{{ end }}
+{{ with .Paginator.Next }}{{ $ctx = merge $ctx (dict "nextURL" .URL) }}{{ end }}
+{{ partial "pagination.html" $ctx }}

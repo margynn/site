@@ -22,9 +22,3 @@ if (cycleBtn) {
 document.querySelectorAll("[data-lang-switch]").forEach((a) => {
   a.addEventListener("click", () => localStorage.setItem("lang", a.dataset.langSwitch));
 });
-
-// Redirect from default language root to preferred language
-if (window.location.pathname === "/") {
-  const pref = localStorage.getItem("lang");
-  if (pref && pref !== "en") window.location.replace("/" + pref + "/");
-}

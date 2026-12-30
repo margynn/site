@@ -1,19 +1,12 @@
 {{ define "main" }}
-<div class="posts-list">
-  {{ with .Content }}<div class="index-content">{{ . }}</div>{{ end }}
-
-  <div class="post-stream projects-stream">
-    {{ range .Pages }}
-    <article class="post-item">
-      <div class="post-item__body">
-        <div class="post-item__header">
-          <a class="post-item__title" href="{{ .Permalink }}">{{ .Title | markdownify }}</a>
-          {{ with .Params.github }}<a class="project-github" href="{{ . }}" target="_blank" rel="noopener">{{ os.ReadFile "static/icons/github.svg" | safeHTML }}</a>{{ end }}
-        </div>
-        {{ with .Description }}<p class="post-item__desc">{{ . }}</p>{{ end }}
-      </div>
-    </article>
-    {{ end }}
+{{ with .Content }}<div class="index-content">{{ . }}</div>{{ end }}
+{{ range .Pages }}
+<article class="item item--wide">
+  <div>
+    <a class="item__title" href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a>
+    {{ with .Params.github }}<a class="project-github" href="{{ . }}" target="_blank" rel="noopener" aria-label="GitHub">{{ os.ReadFile "static/icons/github.svg" | safeHTML }}</a>{{ end }}
+    {{ with .Description }}<p class="item__desc">{{ . }}</p>{{ end }}
   </div>
-</div>
+</article>
+{{ end }}
 {{ end }}

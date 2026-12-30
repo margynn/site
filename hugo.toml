@@ -17,8 +17,6 @@ startLevel = 1
 endLevel = 1
 
 [markup.highlight]
-codeFences = true
-lineNos = false
 noClasses = false
 
 [taxonomies]
@@ -28,10 +26,6 @@ tag = "tags"
 getenv = ['^HUGO_', '^CI$', '^GITHUB_SHA$']
 
 [params]
-contentTypeName = "articles"
-fullWidthTheme = false
-centerTheme = true
-showLanguageSelector = true
 githubURL = "https://github.com/margynn"
 linkedinURL = "https://www.linkedin.com/in/martin-g-105b74150/"
 siteRepoURL = "https://github.com/margynn/site"
@@ -40,10 +34,6 @@ siteRepoURL = "https://github.com/margynn/site"
 [languages.en]
 title = "Martin Guyard"
 weight = 2
-[languages.en.params]
-[languages.en.params.logo]
-logoText = "~/"
-logoHomeLink = "/"
 [languages.en.menu]
 [[languages.en.menu.main]]
 identifier = "articles"
@@ -56,28 +46,19 @@ name = "Projects"
 url = "/projects"
 weight = 2
 [[languages.en.menu.main]]
-identifier = "bookmarks"
-name = "Bookmarks"
-url = "/bookmarks"
+identifier = "shelf"
+name = "Shelf"
+url = "/shelf"
 weight = 3
-[[languages.en.menu.main]]
-identifier = "reading"
-name = "Reading"
-url = "/reading"
-weight = 4
 [[languages.en.menu.main]]
 identifier = "thoughts"
 name = "Traces"
 url = "/thoughts"
-weight = 5
+weight = 4
 
 [languages.fr]
 title = "Martin Guyard"
 weight = 1
-[languages.fr.params]
-[languages.fr.params.logo]
-logoText = "~/"
-logoHomeLink = "/fr/"
 [languages.fr.menu]
 [[languages.fr.menu.main]]
 identifier = "articles"
@@ -90,17 +71,12 @@ name = "Projets"
 url = "/fr/projects"
 weight = 2
 [[languages.fr.menu.main]]
-identifier = "bookmarks"
-name = "Favoris"
-url = "/fr/bookmarks"
+identifier = "shelf"
+name = "Étagère"
+url = "/fr/shelf"
 weight = 3
-[[languages.fr.menu.main]]
-identifier = "reading"
-name = "Lectures"
-url = "/fr/reading"
-weight = 4
 [[languages.fr.menu.main]]
 identifier = "thoughts"
 name = "Traces"
 url = "/fr/thoughts"
-weight = 5
+weight = 4

@@ -1,40 +1,25 @@
 {{ define "main" }}
 <article class="post">
-  <h1 class="post-title">
-    <a href="{{ .Permalink }}">{{ .Title | markdownify }}</a>
-  </h1>
-  <div class="post-header-row">
+  <h1 class="post-title">{{ .Title | markdownify }}</h1>
+  <div class="post-header">
     <div class="post-meta">
-      {{- if .Date -}}
-        <time class="post-date">
-          {{- partial "date-localized.html" . -}}
-        </time>
-      {{- end -}}
-      {{- if and (.Param "readingTime") (eq (.Param "readingTime") true) -}}
-        <span class="post-reading-time">{{ .ReadingTime }} {{ i18n "minRead" }} ({{ .WordCount }} {{ i18n "words" }})</span>
-      {{- end -}}
+      {{- if not .Date.IsZero }}<time>{{ .Date | time.Format ":date_medium" }}</time>{{ end -}}
+      {{- if .Params.readingTime }}<span>{{ .ReadingTime }} {{ i18n "minRead" }} ({{ .WordCount }} {{ i18n "words" }})</span>{{ end -}}
     </div>
     {{ partial "tags.html" . }}
   </div>
-
-  {{ if (.Params.Toc | default .Site.Params.Toc) }}
-    <details class="table-of-contents">
-      <summary>{{ (.Params.TocTitle | default .Site.Params.TocTitle) | default (i18n "tableOfContents") }}</summary>
-      {{ .TableOfContents }}
-    </details>
+  {{ if .Params.toc }}
+  <details class="toc">
+    <summary>{{ i18n "tableOfContents" }}</summary>
+    {{ .TableOfContents }}
+  </details>
   {{ end }}
-
-  <div class="post-content">
-    {{- with .Content -}}
-      <div>
-        {{ . }}
-      </div>
-    {{- end -}}
-  </div>
-
-  {{ if eq .Type $.Site.Params.contentTypeName }}
-    {{ partial "posts_pagination.html" . }}
+  <div class="post-content">{{ .Content }}</div>
+  {{ if eq .Section "articles" }}
+  {{ $ctx := dict "title" (i18n "readOtherPosts") }}
+  {{ with .NextInSection }}{{ $ctx = merge $ctx (dict "prevURL" .RelPermalink "prevText" .Title) }}{{ end }}
+  {{ with .PrevInSection }}{{ $ctx = merge $ctx (dict "nextURL" .RelPermalink "nextText" .Title) }}{{ end }}
+  {{ partial "pagination.html" $ctx }}
   {{ end }}
-
 </article>
 {{ end }}

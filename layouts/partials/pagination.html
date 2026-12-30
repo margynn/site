@@ -1,17 +1,11 @@
-<div class="pagination">
+{{/* dict: prevURL prevText nextURL nextText title(optional) */}}
+{{ if or .prevURL .nextURL }}
+<nav class="pagination">
+  {{ with .title }}<div class="pagination__title"><span>{{ . }}</span></div>{{ end }}
   <div class="pagination__buttons">
-    {{ if .Paginator.HasPrev }}
-      <a href="{{ .Paginator.Prev.URL }}" class="button inline prev">
-        &lt; [<span class="button__text">{{ i18n "newerPosts" }}</span>]
-      </a>
-    {{ end }}
-    {{ if and .Paginator.HasPrev .Paginator.HasNext }}
-      ::
-    {{ end }}
-    {{ if .Paginator.HasNext }}
-      <a href="{{ .Paginator.Next.URL }}" class="button inline next">
-        [<span class="button__text">{{ i18n "olderPosts" }}</span>] &gt;
-      </a>
-    {{ end }}
+    {{ with .prevURL }}<a href="{{ . }}">&lt; [<span>{{ $.prevText }}</span>]</a>{{ end }}
+    {{ if and .prevURL .nextURL }}::{{ end }}
+    {{ with .nextURL }}<a href="{{ . }}">[<span>{{ $.nextText }}</span>] &gt;</a>{{ end }}
   </div>
-</div>
+</nav>
+{{ end }}

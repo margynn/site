@@ -1,20 +1,12 @@
 {{ define "main" }}
-<div class="thoughts">
-  {{ with .Content }}<div class="index-content">{{ . }}</div>{{ end }}
-
-  <div class="thought-stream">
-    {{ range .Pages }}
-    <article class="thought">
-      <a class="thought__date" href="{{ .Permalink }}" datetime="{{ .Date.Format "2006-01-02" }}">
-        {{ .Date.Format "2006-01-02" }}
-      </a>
-      <div class="thought__content">
-        {{ .Summary | plainify | truncate 160 "…" }}
-        <a class="button inline" href="{{ .Permalink }}">[{{ i18n "readMore" }}]</a>
-        {{ partial "tags.html" . }}
-      </div>
-    </article>
-    {{ end }}
+{{ with .Content }}<div class="index-content">{{ . }}</div>{{ end }}
+{{ range .Pages }}
+<article class="item">
+  <a class="item__aside" href="{{ .RelPermalink }}"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time></a>
+  <div>
+    <div class="item__text">{{ .Summary | plainify | truncate 160 "…" }} <a class="link-bare" href="{{ .RelPermalink }}">[{{ i18n "readMore" }}]</a></div>
+    <div class="item__meta">{{ partial "tags.html" . }}</div>
   </div>
-</div>
+</article>
+{{ end }}
 {{ end }}

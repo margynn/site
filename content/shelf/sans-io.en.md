@@ -2,7 +2,8 @@
 title = "Sans-io"
 date = '2026-09-29'
 link = 'https://sans-io.readthedocs.io/how-to-sans-io.html'
-bookmark_type = 'article'
+medium = 'article'
+year = 2016
 description = "An approach for designing network application with reusability and testing in mind"
 tags = ["programming", "async"]
 +++

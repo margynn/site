@@ -1,15 +1,7 @@
 {{ define "main" }}
-<article class="post project">
+<article class="post">
   <h1 class="post-title">{{ .Title | markdownify }}</h1>
-
-  {{ with .Params.github }}
-  <div class="project__links">
-    <a class="button inline" href="{{ . }}" target="_blank" rel="noopener">[GitHub]</a>
-  </div>
-  {{ end }}
-
-  <div class="post-content">
-    {{ .Content }}
-  </div>
+  {{ with .Params.github }}<p><a class="link-bare" href="{{ . }}" target="_blank" rel="noopener">[GitHub]</a></p>{{ end }}
+  <div class="post-content">{{ .Content }}</div>
 </article>
 {{ end }}
