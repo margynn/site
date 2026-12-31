@@ -9,10 +9,12 @@
     {{ partial "tags.html" . }}
   </div>
   {{ if .Params.toc }}
-  <details class="toc">
-    <summary>{{ i18n "tableOfContents" }}</summary>
-    {{ .TableOfContents }}
-  </details>
+  <aside class="toc-wrap">
+    <details class="toc" open>
+      <summary>{{ i18n "tableOfContents" }}</summary>
+      {{ .TableOfContents }}
+    </details>
+  </aside>
   {{ end }}
   <div class="post-content">{{ .Content }}</div>
   {{ if eq .Section "articles" }}
