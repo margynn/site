@@ -109,10 +109,6 @@ a.item__aside:hover { color: var(--accent); }
   padding: 0.3rem 0; background: none; border: none; border-bottom: 1px solid var(--code-border); outline: none;
 }
 .shelf-search:focus { border-bottom-color: var(--accent); }
-.shelf-filters { display: flex; flex-wrap: wrap; gap: 0 0.9rem; }
-.shelf-filter { font-size: var(--fs-sm); padding: 0; border: none; background: none; color: var(--muted); }
-.shelf-filter span { opacity: 0.6; }
-.shelf-filter:hover, .shelf-filter.is-active { color: var(--accent); }
 .shelf-empty { color: var(--muted); font-style: italic; }
 
 /* ─── Pagination ─────────────────────────────────────────────────────────────── */

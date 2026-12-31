@@ -1,7 +1,6 @@
 +++
 title = 'Raft Sans-IO'
 date = '2026-12-30'
-draft = true
 description = ''
 tags = ["go", "programmation", "async", "systèmes-distribués"]
 toc = true
@@ -72,7 +71,7 @@ Dans le cas de Raft, un groupe de `2N+1` serveurs peut tolérer jusqu'à `N` pan
 
 <br/>
 
-# 2. Le problème de mon implémentation de 2022
+# 2. Le problème de mon implémentation originale
 
 Mon implémentation de 2022 tournait autour d'une structure `Node`, qui contenait l'état Raft (terme, log, rôle, etc.) et une poignée de channels servant de signaux. Une boucle principale réagissait aux timers et à ces signaux, en lançant chaque traitement dans une goroutine :
 
@@ -145,17 +144,97 @@ Avec cette architecture, tester ce scénario implique de démarrer trois nœuds 
 
 # 3. Sans-IO : séparer le protocole de ses effets de bord
 
-C'est le cœur conceptuel de l'article.
+Sans-IO est une approche d'architecture logicielle qui consiste à séparer la logique d'un protocole de ses effets de bord (réseau, disque, timers, etc.). Le cœur du protocole ne réalise aucune opération d'I/O : il reçoit des événements en entrée et produit des actions en sortie, que le reste du système se charge d'exécuter.
 
-- Présenter le principe de Sans-IO.
-- Introduire le modèle input → output.
-- Expliquer la séparation entre le Core et le Driver.
-- Montrer ce que contient chacun.
+La documentation officielle de Sans-IO décrit quatre avantages principaux :
 
-- Pourquoi cette séparation rend le comportement déterministe.
-- Pourquoi elle facilite les tests sans mocks ni infrastructure réseau.
+1. **Simplicity** : le cœur du protocole ne se soucie pas des erreurs réseau ou des opérations d'I/O. Il se concentre uniquement sur la logique du protocole.
+2. **Testability** : sans I/O ni contrôle asynchrone, le comportement devient déterministe et beaucoup plus simple à tester.
+3. **Correctness** : la simplicité et la testabilité permettent d'augmenter la couverture de tests et d'avoir davantage confiance dans la correction de l'implémentation.
+4. **Reusability** : le cœur du protocole est indépendant du mécanisme d'I/O et peut donc être réutilisé avec différents transports et modèles d'exécution.
 
-Tu peux aussi introduire ici le fait que le Core n'a aucune connaissance du temps réel : il reçoit simplement des événements représentant le passage du temps.
+En Sans-IO on se retrouve en réalité à écrire une machine à état du protocole ! Tout le protocole passe par une fonction synchrone déterministe `Step`. Les entrées et sorties sont des types fermés sur lesquels il est facile de "switch". Tout les IO (flow asynchrones, lecture/ecriture disque et réseau) s'execute en dehors de cette fonction `Step`.
+
+```go
+// Ce qui peut arriver au nœud
+type Input  = Tick | Receive{msg} | Propose{data} | ...
+
+// Ce que le nœud demande au monde extérieur
+type Output = Persist{term, vote, entries} | Send{to, msg} | Commit{entries} | ...
+
+func (n *Node) Step(in Input) []Output {
+  out = []Output{}
+  switch in {
+    case Tick:    out.append(n.onTick())
+    case Receive: out.append(n.onReceive(in))
+    case Propose: out.append(n.onPropose(in))
+    ...
+  }
+}
+
+func (n *Node) onTick() []Output {
+    n.elapsed++
+    if n.isLeader()                        { return n.heartbeat() }   // → []Send
+    if n.elapsed >= n.electionTimeout      { return n.campaign() }    // → []Send
+    return nil
+}
+```
+
+[Le code associé se trouve ici](https://github.com/margynn/Graft/blob/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/core/step.go)
+
+Dans cette implémentation le coeur ne connait rien des effets de bords. Ni l'horloge, ni le reseau, ni le disque. Toutes les interractions passent via des entrées/sorties typées. Par exemple le coeur ne connait rien de l'horloge. Il recoit des entrées `Tick` qui sont émises depuis l'extérieur et les compte.
+L'aléa du timeout d'élection vient d'un générateur initialisé avec un seed (`WithSeed`), comme cela le même seed et les mêmes entrées, donne les mêmes sorties.
+
+Dans le cœur, aucune concurrence, aucune goroutine, pas besoin de mutex ou de channels. L'implémentation est déterministe et garantit :
+
+- Que les mêmes entrées, à état initial identique, produisent les mêmes sorties et le même état final.
+- Que toutes les branches du cœur peuvent être testées en fournissant les bonnes entrées.
+- Que chaque transition est reproductible, ce qui facilite le diagnostic et la reproduction des bugs.
+
+On peut également vérifier facilement les invariants du protocole à chaque étape : un seul leader par terme, la cohérence des logs, la sécurité des entrées commités et l'application des entrées dans le bon ordre.
+
+Enfin, il devient très simple de simuler les aléas du réseau. Le test peut décider manuellement de supprimer, retarder, dupliquer ou réordonner les messages que les nœuds doivent s'échanger. Tout cela sans avoir besoin de mocker le réseau, ni de créer de véritables connexions pour les tests.
+
+Les effets de bords doivent bien vivre quelque par non ? C'est vrai, et ils vivent à l'exterieur du coeur. C'est le `Driver`.
+
+[Le code associé se trouve ici](https://github.com/margynn/Graft/tree/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/driver)
+
+Le rôle du `Driver` est d'orchester le coeur du noeud et les dependances qui executent les IO. Il recoit les interfaces des differents systemes fournit par l'utilisateur et execute l'horloge, les goroutines.
+
+```go
+// Où écrire : un simple key → blob durable. Le driver gère les clés et le format.
+type Storage interface {
+  Put(key string, value []byte) error
+  Get(key string) ([]byte, error)
+  Delete(key string) error
+  List() ([]string, error)
+}
+
+// Comment parler aux autres : des octets opaques vers un nœud.
+type Transport interface {
+  Send(to NodeID, payload []byte) error
+}
+
+// Quoi faire des commandes validées : l'application (ex. un store clé-valeur).
+type StateMachine interface {
+  Apply(index Index, command []byte) ([]byte, error)
+  LastApplied() (Index, error)
+}
+
+func (d *Driver) Run() {
+  for {
+    select {
+      case <-ticker.C:     in = Tick{}
+    case msg := <-net:   in = Receive{msg}
+    case p := <-propose: in = Propose{p}
+    }
+    out := node.Step(in)
+    disk.write(collect[Persist](out))              // 1. fsync avant tout
+    for s in collect[Send](out)   { net.send(s) }  // 2. envoie des messages
+    for c in collect[Commit](out) { fsm.apply(c) } // 3. apply sur la FSM
+  }
+}
+```
 
 ---
 

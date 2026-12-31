@@ -1,19 +1,10 @@
 {{ define "main" }}
-{{ $mediums := slice "book" "article" "blog" "paper" "video" "talk" "podcast" "tool" "other" }}
 {{ $pages := .RegularPages.ByDate.Reverse }}
 <div class="shelf">
   {{ with .Content }}<div class="index-content">{{ . }}</div>{{ end }}
 
   <div class="shelf-controls" hidden>
     <input class="shelf-search" type="search" placeholder="{{ i18n "shelfSearch" }}" aria-label="{{ i18n "shelfSearch" }}">
-    <div class="shelf-filters">
-      <button type="button" class="shelf-filter is-active" data-value="">{{ i18n "shelfAll" | lower }} <span>{{ len $pages }}</span></button>
-      {{- range $mediums }}
-      {{- with len (where $pages "Params.medium" .) }}
-      <button type="button" class="shelf-filter" data-value="{{ $ }}">{{ i18n (printf "shelfMedium%s" (title $)) | lower }} <span>{{ . }}</span></button>
-      {{- end }}
-      {{- end }}
-    </div>
   </div>
 
   <div class="shelf-list">
