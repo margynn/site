@@ -23,7 +23,7 @@ Depuis cette expérience, j'ai approfondi ma compréhension de Go, de Rust, des 
 Le sujet de cet article est de montrer comment l'approche [Sans-IO](https://sans-io.readthedocs.io/) m'a permis de repartir sur des bases saines et d'implémenter un protocole pensé pour être testable et facile à maintenir.
 {{< /alert >}}
 
-[Le code est disponible ici.](https://github.com/margynn/Graft)
+[Code source de Graft.](https://github.com/margynn/Graft)
 
 ---
 
@@ -153,7 +153,7 @@ La documentation officielle de Sans-IO décrit quatre avantages principaux :
 3. **Correctness** : la simplicité et la testabilité permettent d'augmenter la couverture de tests et d'avoir davantage confiance dans la correction de l'implémentation.
 4. **Reusability** : le cœur du protocole est indépendant du mécanisme d'I/O et peut donc être réutilisé avec différents transports et modèles d'exécution.
 
-En Sans-IO on se retrouve en réalité à écrire une machine à état du protocole ! Tout le protocole passe par une fonction synchrone déterministe `Step`. Les entrées et sorties sont des types fermés sur lesquels il est facile de "switch". Tout les IO (flow asynchrones, lecture/ecriture disque et réseau) s'execute en dehors de cette fonction `Step`.
+En Sans-IO, on se retrouve en réalité à écrire une machine à états du protocole! Tout le protocole passe par une fonction synchrone et déterministe : `Step`. Les entrées et les sorties sont des types fermés sur lesquels il est facile de faire un `switch`.
 
 ```go
 // Ce qui peut arriver au nœud
@@ -163,13 +163,16 @@ type Input  = Tick | Receive{msg} | Propose{data} | ...
 type Output = Persist{term, vote, entries} | Send{to, msg} | Commit{entries} | ...
 
 func (n *Node) Step(in Input) []Output {
-  out = []Output{}
+  var out []Output
   switch in {
-    case Tick:    out.append(n.onTick())
-    case Receive: out.append(n.onReceive(in))
-    case Propose: out.append(n.onPropose(in))
+    case Tick:    out = n.onTick()
+    case Receive: out = n.onReceive(in.msg)
+    case Propose: out = n.onPropose(in.data)
     ...
   }
+  // Step ajoute lui-même un Persist en tête si le terme, le vote ou le log ont changé,
+  // et un Commit à la fin si le commit index a avancé.
+  return out
 }
 
 func (n *Node) onTick() []Output {
@@ -180,26 +183,28 @@ func (n *Node) onTick() []Output {
 }
 ```
 
-[Le code associé se trouve ici](https://github.com/margynn/Graft/blob/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/core/step.go)
+[Code source de step.go](https://github.com/margynn/Graft/blob/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/core/step.go)
 
-Dans cette implémentation le coeur ne connait rien des effets de bords. Ni l'horloge, ni le reseau, ni le disque. Toutes les interractions passent via des entrées/sorties typées. Par exemple le coeur ne connait rien de l'horloge. Il recoit des entrées `Tick` qui sont émises depuis l'extérieur et les compte.
-L'aléa du timeout d'élection vient d'un générateur initialisé avec un seed (`WithSeed`), comme cela le même seed et les mêmes entrées, donne les mêmes sorties.
+Dans cette implémentation, le cœur ne connaît rien des effets de bord. Ni l'horloge, ni le réseau, ni le disque. Toutes les interactions passent par des entrées/sorties typées. Par exemple, le temps n'existe pour lui qu'à travers des entrées `Tick`, émises depuis l'extérieur, qu'il se contente de compter.
+L'aléa du timeout d'élection vient d'un générateur initialisé avec un seed (`WithSeed`) : avec le même seed et les mêmes entrées, on obtient les mêmes sorties.
 
 Dans le cœur, aucune concurrence, aucune goroutine, pas besoin de mutex ou de channels. L'implémentation est déterministe et garantit :
 
 - Que les mêmes entrées, à état initial identique, produisent les mêmes sorties et le même état final.
-- Que toutes les branches du cœur peuvent être testées en fournissant les bonnes entrées.
+- Que toutes les branches du cœur peuvent être atteintes en fournissant les bonnes entrées.
 - Que chaque transition est reproductible, ce qui facilite le diagnostic et la reproduction des bugs.
 
-On peut également vérifier facilement les invariants du protocole à chaque étape : un seul leader par terme, la cohérence des logs, la sécurité des entrées commités et l'application des entrées dans le bon ordre.
+On peut également vérifier facilement les invariants du protocole à chaque étape : un seul leader par terme, la cohérence des logs, la sécurité des entrées commitées et l'application des entrées dans le bon ordre.
 
 Enfin, il devient très simple de simuler les aléas du réseau. Le test peut décider manuellement de supprimer, retarder, dupliquer ou réordonner les messages que les nœuds doivent s'échanger. Tout cela sans avoir besoin de mocker le réseau, ni de créer de véritables connexions pour les tests.
 
-Les effets de bords doivent bien vivre quelque par non ? C'est vrai, et ils vivent à l'exterieur du coeur. C'est le `Driver`.
+Les effets de bord doivent bien vivre quelque part, non ? C'est vrai, et ils vivent à l'extérieur du cœur : dans le `Driver`.
 
-[Le code associé se trouve ici](https://github.com/margynn/Graft/tree/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/driver)
+[Code source du Driver](https://github.com/margynn/Graft/tree/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/driver)
 
-Le rôle du `Driver` est d'orchester le coeur du noeud et les dependances qui executent les IO. Il recoit les interfaces des differents systemes fournit par l'utilisateur et execute l'horloge, les goroutines.
+Le rôle du `Driver` est d'orchestrer le cœur du nœud et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes interfaces fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle et les goroutines. Il ne prend aucune décision Raft : il exécute les sorties de `Step`, dans l'ordre.
+
+<!-- TODO: schéma SVG app / driver / core / interfaces -->
 
 ```go
 // Où écrire : un simple key → blob durable. Le driver gère les clés et le format.
@@ -224,17 +229,23 @@ type StateMachine interface {
 func (d *Driver) Run() {
   for {
     select {
-      case <-ticker.C:     in = Tick{}
-    case msg := <-net:   in = Receive{msg}
-    case p := <-propose: in = Propose{p}
+    case <-ticker.C:          in = Tick{}
+    case msg := <-delivered:  in = Receive{msg}    // via Driver.Deliver, appelé par le Transport
+    case cmd := <-proposals:  in = Propose{cmd}    // via Driver.Propose
     }
-    out := node.Step(in)
-    disk.write(collect[Persist](out))              // 1. fsync avant tout
-    for s in collect[Send](out)   { net.send(s) }  // 2. envoie des messages
-    for c in collect[Commit](out) { fsm.apply(c) } // 3. apply sur la FSM
+    out := d.core.Step(in)
+    d.storage.Put(collect[Persist](out))                         // 1. durable avant tout
+    for s in collect[Send](out)   { go d.transport.Send(s) }     // 2. envoi des messages
+    for c in collect[Commit](out) { d.applier <- c.entries }     // 3. StateMachine.Apply, dans l'ordre du log
   }
 }
 ```
+
+C'est là tout l'intérêt de Sans-IO : **le cœur décide, le Driver exécute**. L'ordre des effets de bord (écrire, puis envoyer, puis appliquer) n'est plus éparpillé dans le code du protocole : il est décidé à un seul endroit.
+
+Évidemment, la complexité n'a pas disparu par magie. Le Driver a toujours ses goroutines, ses timers et ses appels réseau. Mais elle est maintenant isolée dans un code volontairement « bête », qui ne connaît rien du protocole.
+
+Et le cœur, lui, peut être réutilisé avec n'importe quel transport, stockage ou modèle d'exécution. Et c'est là que ça devient intéressant : pour tester le protocole, on n'a même plus besoin du Driver. Il suffit d'appeler `Step`.
 
 ---
 
