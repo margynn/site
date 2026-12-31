@@ -204,7 +204,7 @@ Les effets de bord doivent bien vivre quelque part, non ? C'est vrai, et ils viv
 
 Le rôle du `Driver` est d'orchestrer le cœur du nœud et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes interfaces fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle et les goroutines. Il ne prend aucune décision Raft : il exécute les sorties de `Step`, dans l'ordre.
 
-<!-- TODO: schéma SVG app / driver / core / interfaces -->
+{{< svg "driver.svg" >}}
 
 ```go
 // Où écrire : un simple key → blob durable. Le driver gère les clés et le format.
