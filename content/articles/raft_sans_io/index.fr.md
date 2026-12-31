@@ -4,15 +4,31 @@ date = '2026-12-30'
 draft = true
 description = ''
 tags = ["go", "programmation", "async", "systèmes-distribués"]
+toc = true
+readingTime = true
 +++
 
-En 2022, une époque où les humains écrivaient encore du code à la main et à laquelle apprendre un nouveau language de programmation demandait un certain effort, j'avais décidé de réimplémenter Raft en Go.
+En 2022, une époque où les humains écrivaient encore du code à la main, j'avais décidé d'implémenter le protocol Raft en Go. C'était surtout un prétexte pour mettre en oeuvre mon apprentissage du Go et m'attaquer à un sujet qui m'interesse : les systèmes distribués et en particulier le problème du consensus.
 
-C'était surtout un prétexte pour mettre en oeuvre mon apprentissage du Go et m'attaquer a un sujet qui m'interesse : les systèmes distribués.
+J'avais implementé la base du protocole qui se trouve resumé sur la page 4 du [papier](https://raft.github.io/raft.pdf). C'est-à-dire les deux principale fonctionnalitées de raft: **l'election du leader** et la **replication du Raft log**.
 
-J'avais implementé la base du protocole qui se trouve resume sur la page X du papier. C'est-à-dire les deux principale fonctionnalite de raft: 1) L'election du leader, 2) la replication du Raft log.
+J'était globalement satisfait de l'implémentation, même si a posteriori je me suis rendu compte qu'elle était rempli de bugs et de race conditions. Mon regret principale avait été le manque de tests et de garantie que l'implémentation respectait bien le protocole. Le principal défaut de mon implémentation de l'époque est qu'elle n'était pas pensé pour être testé. C'est à dire que le coeur entier faisait des IOs asynchrones (goroutines, appels réseaux, disk etc...) ce qui rendait n'importe quelle tentative de test d'intégration complexe en ce qu'il fallait mocker une partie importante du système.
 
-A ce moment je me dit que Raft, et le consensus, n'est peut etre pas clair pour vous. Alors prenons une minute pour expliquer de quoi il s'agit et pourquoi c'est interessant.
+Depuis cette expérience, j'ai approfondis ma compréhension du Go, du Rust, des systèmes distribués et de l'architecture logicielle. J'ai decidé de reprendre ce sujet en Décembre 2026 avec une idée simple: refaire mon implémentation depuis zero mais en partant d'une architecture pensée pour le test et garantir que mon implémentation respecte les invariants du protocole Raft.
+
+Le sujet de cet article est comment Sans-IO m'a permis de repartir d'une base propre et d'implementer un protocol penser pour etre tester et facile a maintenir.
+
+# 1. Qu'est-ce que Raft ? Qu'est-ce qu'un système distribué ?
+
+Le coeur de l'article n'est pas d'expliquer Raft (je vous renvoie au papier, qui est suffisament explicite pour celui qui veut approfondir), mais quelques rappels sont nécessaires pour que le néophyte comprenne le sujet.
+
+Premièrement, un système distribué est un ensemble de processus indépendants qui communiquent et se coordonnent à travers un réseau. On peut, par exemple, imaginer un groupe de serveurs Linux qui communiquent entre eux.
+
+Deux caractéristiques fondamentales sont à comprendre :
+
+Les processus sont indépendants : ils ne partagent pas de mémoire. Leur seul moyen de communiquer est l'échange de messages via le réseau.
+
+Le réseau est imparfait : les messages peuvent être perdus, dupliqués, retardés ou reçus dans le désordre. Les délais de transmission sont variables et imprévisibles.
 
 ---
 
