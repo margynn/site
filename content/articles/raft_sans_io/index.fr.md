@@ -7,13 +7,13 @@ toc = true
 readingTime = true
 +++
 
-En 2022 j'avais décidé d'implémenter le protocole Raft en Go surtout comme un prétexte pour apprendre le language et m'attaquer à un sujet qui m'intéressait : les systèmes distribués, et plus particulièrement le problème du consensus.
+En 2022 j'avais décidé d'implémenter le protocole Raft en Go surtout comme un prétexte pour apprendre le langage et m'attaquer à un sujet qui m'intéressait : les systèmes distribués, et plus particulièrement le problème du consensus.
 
 J'avais implémenté les bases du protocole, résumées à la page 4 du [papier original](https://raft.github.io/raft.pdf). C'est-à-dire les deux fonctionnalités principales de Raft : **l'élection du leader** et **la réplication du log**.
 
 A posteriori, je me suis rendu compte que cette implémentation était truffée de bugs et de "race conditions". Mon principal regret fut le manque de tests et le manque de garanties quant au respect du protocole et de ses invariants.
 
-Avec le recul, j'ai acquis une conviction : fournir des garanties que le code respecte la specification, est au moins aussi important que le code lui-même. La couverture de tests, le fuzzing, les tests de propriétés ou encore les preuves formelles sont autant de moyens d'y parvenir.
+Avec le recul, j'ai acquis une conviction : fournir des garanties que le code respecte la spécification est au moins aussi important que le code lui-même. La couverture de tests, le fuzzing, les tests de propriétés ou encore les preuves formelles sont autant de moyens d'y parvenir.
 
 Le défaut majeur de mon implémentation de l'époque fut qu'elle ne soit pas pensée pour être testée dès le départ. Le cœur du protocole était entièrement mêlé à des opérations d'I/O asynchrones (goroutines, channels, appels réseau, accès disque, etc.). Cela rendait toute tentative de validation complexe, puisqu'il fallait mocker une partie importante du système et introduire du temps réel dans les tests.
 
@@ -134,17 +134,17 @@ func sendHeartbeats(node) {
 
 Le problème est visible : **la logique du protocole, les décisions de Raft, est éparpillée entre la boucle principale, les handlers réseau et les goroutines du leader.** Chaque décision déclenche des effets de bord (disque, timer, réseau) de manière asynchrone, et l'état est modifié de manière concurrente depuis plusieurs goroutines.
 
-Le résultat dépend donc de l'horloge, du réseau et de l'ordonnanceur de Go. Imaginons le scenario suivant :
+Le résultat dépend donc de l'horloge, du réseau et de l'ordonnanceur de Go. Imaginons le scénario suivant :
 
 ```md
-Scenario:
+Scénario :
 
 1. A est leader et reçoit une commande.
 2. A perd la connexion avec le reste du cluster avant de répliquer la commande.
 3. B est élu leader.
 4. A retrouve le réseau.
 
-Objectif: La commande reçue par A n'a pas été appliquée.
+Objectif : La commande reçue par A n'a pas été appliquée.
 ```
 
 Avec cette architecture, tester ce scénario implique de démarrer trois `Node` avec de vrais serveurs gRPC, de couper le réseau de A au bon moment, d'attendre qu'une élection aléatoire aboutisse avec des `sleep`, puis d'inspecter un état encore modifié par plusieurs goroutines. **Un test lent, instable, et non déterministe.**
@@ -165,7 +165,7 @@ Sans-IO est une approche d'architecture logicielle qui consiste à séparer la l
 La documentation ne contient aucun exemple de code. Elle contient seulement des recommandations et un argumentaire pour la séparation protocole / IO. Pendant mon implémentation, j'ai découpé le nœud en deux composants :
 
 - **Core / protocol** : Le cœur du protocole, ne réalise aucune opération d'I/O : il reçoit des événements en entrée et produit des actions en sortie et des changements d'états.
-- **Driver / IO** : L'orchestrateur du cœur, il n'a aucune connaissance du protocole. Il execute toute les opérations d'I/O : disque, réseau, asynchronisme, channels, serialisation etc.
+- **Driver / IO** : L'orchestrateur du cœur, il n'a aucune connaissance du protocole. Il exécute toutes les opérations d'I/O : disque, réseau, asynchronisme, channels, sérialisation, etc.
 
 <br/>
 
@@ -214,7 +214,7 @@ Dans le `core`, aucune concurrence, aucune goroutine, pas besoin de mutex ou de 
 
 On peut également vérifier les invariants à chaque étape. La plupart portent sur le cluster (un seul leader par terme, les mêmes entrées commitées partout) : il suffit de faire dialoguer plusieurs `core` dans un même test.
 
-Enfin, il devient trivial de simuler les aléas du réseau. Puisque le `core` expose uniquement des entrées sorties de messages, on peut simuler l'aléatoire du réseau en supprimant, retardant, dupliquant, reordonnant les messages entres intances de `core`. Les tests du `core` ne doivent plus mocker aucun IO, ils peuvent juste simuler leurs effets simplement.
+Enfin, il devient trivial de simuler les aléas du réseau. Puisque le `core` expose uniquement des entrées/sorties de messages, on peut simuler l'aléatoire du réseau en supprimant, retardant, dupliquant, réordonnant les messages entre instances de `core`. Les tests du `core` ne doivent plus mocker aucun IO, ils peuvent juste simuler leurs effets simplement.
 
 <br/>
 
@@ -222,15 +222,15 @@ Enfin, il devient trivial de simuler les aléas du réseau. Puisque le `core` ex
 
 [Code source du driver](https://github.com/margynn/Graft/tree/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/driver)
 
-Puisque le `core` n'execute aucun IO, les effets de bord doivent bien vivre quelque part. Ils vivent à l'extérieur du `core` : dans le `driver`.
+Puisque le `core` n'exécute aucun IO, les effets de bord doivent bien vivre quelque part. Ils vivent à l'extérieur du `core` : dans le `driver`.
 
-Le rôle du `driver` est d'orchestrer le `core` et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes dependances fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle, les goroutines, le backpressure. Il ne prend aucune décision protocolaire : il exécute les sorties de `Step`, dans l'ordre, et fournis une API pour l'utilisateur.
+Le rôle du `driver` est d'orchestrer le `core` et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes dépendances fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle, les goroutines, le backpressure. Il ne prend aucune décision protocolaire : il exécute les sorties de `Step`, dans l'ordre, et fournit une API pour l'utilisateur.
 
 {{< svg "driver.svg" >}}
 
 Un nœud, c'est un `driver` et son `core`, plus les implémentations fournies par l'utilisateur. Un cluster, c'est plusieurs nœuds reliés par leur `Transport`.
 
-Ce qui signifie qu'un utilisateur de la librarie ne doit interagir qu'avec le `driver`, jamais avec le `core` directement. Le `driver` fournit les abstractions de `Storage` (pour le Raft log), `StateMachine` (pour la machine à état), `Transport` (pour le transport de messages entre nœuds), et l'utilisateur fournit des implémentations concrètes.
+Ce qui signifie qu'un utilisateur de la librairie ne doit interagir qu'avec le `driver`, jamais avec le `core` directement. Le `driver` fournit les abstractions de `Storage` (pour le Raft log), `StateMachine` (pour la machine à états), `Transport` (pour le transport de messages entre nœuds), et l'utilisateur fournit des implémentations concrètes.
 
 ```go
 // Où écrire : un simple key → blob durable. Le driver gère les clés et le format.
@@ -271,11 +271,11 @@ func main() {
   d, _ := driver.New(store, transport, fsm)
   defer d.Stop()
 
-  // Ecriture (repliquée & appliquée)
+  // Écriture (répliquée & appliquée)
   p, _ := d.Propose(ctx, []byte("hello=world"))
   _, _ = p.Wait(ctx)
 
-  // Lecture linearisable
+  // Lecture linéarisable
   if err := d.ReadIndex(ctx); err == nil {
     val, _ := fsm.Get("hello")
   }
@@ -294,7 +294,7 @@ Et le `core`, lui, peut être réutilisé avec n'importe quel `Transport`, `Stoc
 
 [Code source du harnais de test](https://github.com/margynn/Graft/tree/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/core/test)
 
-Grâce à Sans-IO, tester notre implémentation consiste simplement à executer `Step` et à valider des invariants du protocole. En particulier, pour Raft, les invariants testés sont :
+Grâce à Sans-IO, tester notre implémentation consiste simplement à exécuter `Step` et à valider des invariants du protocole. En particulier, pour Raft, les invariants testés sont :
 
 | Invariant            | Ce qui est vérifié                                                                              |
 | -------------------- | ----------------------------------------------------------------------------------------------- |
@@ -303,7 +303,7 @@ Grâce à Sans-IO, tester notre implémentation consiste simplement à executer 
 | State Machine Safety | Une entrée commitée à un index est la même sur tous les nœuds.                                  |
 | Log Matching         | Si deux logs ont une entrée de même index et même terme, ils sont identiques jusqu'à cet index. |
 
-Le but du harnais est de simuler un cluster Raft. Il instancie des nœud / `core` et simule le transport réseau, la persistence sur disque et l'horloge, ainsi que les commandes récu de l'utilisateur, comme `Propose`, `Transfer`, `AddMember`, `RemoveMember`. L'avantage de cette approche est que l'on controle tres simplement tout ce qui est en dehors du protocole lui même. Tout les effets de bords sont simulés de façon déterministe dans le harnais avec un générateur d'aléatoire seedé. On peut donc rejouer des scenarios facilement, mais également faire du fuzzing logique pour decouvrir des sequence d'évenement qui violent les invariants du protocole.
+Le but du harnais est de simuler un cluster Raft. Il instancie des nœuds / `core` et simule le transport réseau, la persistance sur disque et l'horloge, ainsi que les commandes reçues de l'utilisateur, comme `Propose`, `Transfer`, `AddMember`, `RemoveMember`. L'avantage de cette approche est que l'on contrôle très simplement tout ce qui est en dehors du protocole lui-même. Tous les effets de bord sont simulés de façon déterministe dans le harnais avec un générateur d'aléatoire seedé. On peut donc rejouer des scénarios facilement, mais également faire du fuzzing logique pour découvrir des séquences d'événements qui violent les invariants du protocole.
 
 ```go
 f.Fuzz(func(t *testing.T, seed uint64) {
@@ -319,10 +319,10 @@ f.Fuzz(func(t *testing.T, seed uint64) {
       }),
   )
   for range 100 {
-    if err := c.Tick(); err != nil { // Echoue à la violation d'un invariant
+    if err := c.Tick(); err != nil { // Échoue à la violation d'un invariant
       t.Fatal(err)
     }
-    // Déclenche des évenements utilisateur: Propose, Transfer, AddMember, RemoveMember.
+    // Déclenche des événements utilisateur : Propose, Transfer, AddMember, RemoveMember.
 }
 ```
 
@@ -357,7 +357,7 @@ func TestScenario(t *testing.T) {
 }
 ```
 
-On ne test plus seulement les fonctions individuelles du `core` mais le comportement du protocole et ses invariants. C'est ce qui donne une confiance élevée que l'implémentation suit bien la spécification. Et cela est rendu completement trivial grace à l'architecture choisie et pensée dès le départ pour être testée.
+On ne teste plus seulement les fonctions individuelles du `core` mais le comportement du protocole et ses invariants. C'est ce qui donne une confiance élevée que l'implémentation suit bien la spécification. Et cela est rendu complètement trivial grâce à l'architecture choisie et pensée dès le départ pour être testée.
 
 Bien sûr il y a aussi quelques limites, qu'il faut garder à l'esprit :
 
