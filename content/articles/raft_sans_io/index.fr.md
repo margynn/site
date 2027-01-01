@@ -224,7 +224,7 @@ Enfin, il devient trivial de simuler les aléas du réseau. Puisque le `core` ex
 
 Puisque le `core` n'execute aucun IO, les effets de bord doivent bien vivre quelque part. Ils vivent à l'extérieur du `core` : dans le `driver`.
 
-Le rôle du `driver` est d'orchestrer le `core` et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes dependances fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle et les goroutines. Il ne prend aucune décision protocolaire : il exécute les sorties de `Step`, dans l'ordre, et fournis une API pour l'utilisateur.
+Le rôle du `driver` est d'orchestrer le `core` et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes dependances fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle, les goroutines, le backpressure. Il ne prend aucune décision protocolaire : il exécute les sorties de `Step`, dans l'ordre, et fournis une API pour l'utilisateur.
 
 {{< svg "driver.svg" >}}
 
@@ -357,13 +357,14 @@ func TestScenario(t *testing.T) {
 }
 ```
 
-On ne test plus seulement les fonctions individuelles du `core` mais le comportement du protocole et ses invariants. C'est ce qui donne une confiance élevée que l'implémentation suit bien la spécification. Et cela est rendu completement trivial grace a l'architecture choisie.
+On ne test plus seulement les fonctions individuelles du `core` mais le comportement du protocole et ses invariants. C'est ce qui donne une confiance élevée que l'implémentation suit bien la spécification. Et cela est rendu completement trivial grace à l'architecture choisie et pensée dès le départ pour être testée.
 
-Bien sûr il y a aussi quelques limites.
+Bien sûr il y a aussi quelques limites, qu'il faut garder à l'esprit :
 
-- bug driver / interfaces
-- performance
-- verbosité pour coder des effets asynchrones
+- **Verbosité** : les opérations asynchrones complexes nécessitent davantage d'états intermédiaires.
+- **Allocations mémoire** : les échanges Input/Output entraînent des allocations supplémentaires.
+- **Responsabilité du driver** : le core ne garantit pas que le driver respecte les préconditions de persistance et d'envoi.
+- **Pas de parallélisme** : le core est séquentiel. Les tâches CPU lourdes doivent être déléguées au driver.
 
 <br/>
 
