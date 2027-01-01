@@ -17,7 +17,7 @@ Avec le recul, j'ai acquis une conviction : fournir des garanties que le code re
 
 Le défaut majeur de mon implémentation de l'époque fut qu'elle ne soit pas pensée pour être testée dès le départ. Le cœur du protocole était entièrement mêlé à des opérations d'I/O asynchrones (goroutines, channels, appels réseau, accès disque, etc.). Cela rendait toute tentative de validation complexe, puisqu'il fallait mocker une partie importante du système et introduire du temps réel dans les tests.
 
-Depuis cette expérience, j'ai approfondi ma compréhension de Go, de Rust, des systèmes distribués et de l'architecture logicielle. J'ai donc décidé de reprendre ce sujet en décembre 2026, avec une ambition simple : repartir de zéro, mais cette fois avec une architecture pensée dès le départ pour faciliter les tests et garantir que l'implémentation respecte les invariants du protocole Raft.
+Depuis cette expérience, j'ai approfondi ma compréhension de Go, de Rust, des systèmes distribués et de l'architecture logicielle. J'ai donc décidé de reprendre ce sujet en décembre 2025, avec une ambition simple : repartir de zéro, mais cette fois avec une architecture pensée dès le départ pour faciliter les tests et garantir que l'implémentation respecte les invariants du protocole Raft.
 
 {{< alert type="info"  >}}
 Le sujet de cet article est de montrer comment l'approche [Sans-IO](https://sans-io.readthedocs.io/) m'a permis d'implémenter Raft pour être testable et facile à maintenir.
@@ -29,7 +29,7 @@ Le sujet de cet article est de montrer comment l'approche [Sans-IO](https://sans
 
 <br/>
 
-# 1. Qu'est-ce que Raft ? Qu'est-ce qu'un système distribué ?
+# 1. Qu'est-ce qu'un système distribué ? Qu'est-ce le consensus ? Qu'est-ce que Raft ?
 
 Je ne compte pas expliquer Raft en détail. Pour cela, je vous renvoie directement au papier original, qui est limpide et accessible. Néanmoins, quelques rappels seront utiles pour comprendre la suite.
 
@@ -67,14 +67,14 @@ Dans le cas de Raft, un groupe de `2N+1` processus peut tolérer jusqu'à `N` pa
 {{< imgproc "meme.jpg" Fit "400x400" center />}}
 {{< /collapse >}}
 
-Dans Raft, le groupe est appelé **cluster** composé de processus appelés **nœuds**. Parmi eux, un seul **leader** reçoit les commandes, les ajoute à son **log** et les réplique sur les autres nœuds, les **followers**. Une commande répliquée sur une majorité de nœuds est **commitée** : chaque nœud peut alors l'appliquer à sa **machine à états**, c'est-à-dire l'application (par exemple un store clé-valeur).
+Dans Raft, le groupe est appelé **cluster** composé de processus appelés **nœuds**. Le temps logique est découpé en **termes** numérotés, avec au plus un **leader** par terme : celui-ci reçoit les commandes, les ajoute à son **log**, les réplique sur les autres nœuds (les **followers**) et maintient son autorité en envoyant régulièrement des **heartbeats**. Si un follower ne reçoit plus de heartbeat, il devient **candidat** et lance une élection. Une commande répliquée sur une majorité de nœuds (un **quorum**) est **commitée** : chaque nœud peut alors l'appliquer à sa **machine à états**, c'est-à-dire l'application (par exemple un store clé-valeur).
 
-Implémenter Raft, c'est donc implémenter **un nœud**. Le même programme tourne sur chaque machine, et c'est en s'échangeant des messages que les nœuds forment un cluster. Les garanties de Raft (un seul leader, des logs identiques…) ne sont pas des propriétés d'un nœud, mais du cluster tout entier.
+Implémenter Raft, c'est donc implémenter **un nœud**. Le même programme tourne sur chaque machine, et c'est en s'échangeant des messages que les nœuds forment un cluster. Les garanties de Raft — ses **invariants** (un seul leader par terme, des logs identiques…) — ne sont pas des propriétés d'un nœud, mais du cluster tout entier.
 
 Côté utilisateur, chaque nœud expose quelques opérations, qu'on retrouvera dans les exemples :
 
 - `Propose(cmd)` : soumet une commande au cluster.
-- `ReadIndex()` : garantit une lecture à jour, sans valeur périmée.
+- `ReadIndex()` : garantit une lecture à jour, sans valeur périmée (lecture _linéarisable_).
 - `Transfer(node)` : le leader cède sa place à un autre nœud.
 - `AddMember(node)` / `RemoveMember(node)` : ajoute ou retire un nœud du cluster.
 
@@ -260,8 +260,8 @@ func (d *Driver) Run() {
     case cmd := <-proposals:  in = Propose{cmd}    // via Driver.Propose
     }
     out := d.core.Step(in)
-    d.storage.Put(collect[Persist](out))                         // 1. durable avant tout
-    for s in collect[Send](out)   { go d.transport.Send(s) }     // 2. envoi des messages
+    d.storage.Put(collect[Persist](out))                         // 1. durable avant tout (élimine le bug de la section 2)
+    for s in collect[Send](out)   { go d.transport.Send(s) }     // 2. envoi des messages (borné par pair)
     for c in collect[Commit](out) { d.applier <- c.entries }     // 3. StateMachine.Apply, dans l'ordre du log
   }
 }
@@ -303,7 +303,7 @@ Grâce à Sans-IO, tester notre implémentation consiste simplement à exécuter
 | State Machine Safety | Une entrée commitée à un index est la même sur tous les nœuds.                                  |
 | Log Matching         | Si deux logs ont une entrée de même index et même terme, ils sont identiques jusqu'à cet index. |
 
-Le but du harnais est de simuler un cluster Raft. Il instancie des nœuds / `core` et simule le transport réseau, la persistance sur disque et l'horloge, ainsi que les commandes reçues de l'utilisateur, comme `Propose`, `Transfer`, `AddMember`, `RemoveMember`. L'avantage de cette approche est que l'on contrôle très simplement tout ce qui est en dehors du protocole lui-même. Tous les effets de bord sont simulés de façon déterministe dans le harnais avec un générateur d'aléatoire seedé. On peut donc rejouer des scénarios facilement, mais également faire du fuzzing logique pour découvrir des séquences d'événements qui violent les invariants du protocole.
+Le but du harnais est de simuler un cluster Raft. Il instancie des nœuds / `core` et simule le transport réseau, la persistance sur disque et l'horloge, ainsi que les commandes reçues de l'utilisateur, comme `Propose`, `Transfer`, `AddMember`, `RemoveMember`. L'avantage de cette approche est que l'on contrôle très simplement tout ce qui est en dehors du protocole lui-même. Tous les effets de bord sont simulés de façon déterministe dans le harnais avec un générateur d'aléatoire seedé. On peut donc rejouer des scénarios facilement, mais également faire du **fuzzing** logique — générer des milliers de séquences aléatoires d'événements et de pannes — pour découvrir des cas qui violent les invariants du protocole.
 
 ```go
 f.Fuzz(func(t *testing.T, seed uint64) {
