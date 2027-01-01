@@ -67,6 +67,11 @@ Dans le cas de Raft, un groupe de `2N+1` processus peut tolérer jusqu'à `N` pa
 {{< imgproc "meme.jpg" Fit "400x400" center />}}
 {{< /collapse >}}
 
+En particulier Raft propose les interractions suivantes :
+
+- `Propose` : Un client propose une donnée au cluster Raft.
+- `Transfer` : Un client ...
+
 ---
 
 <br/>
@@ -279,6 +284,46 @@ Et le `core`, lui, peut être réutilisé avec n'importe quel `Transport`, `Stoc
 
 # 4. Tester Raft sans IO
 
+[Code source du harnais de test](https://github.com/margynn/Graft/tree/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/core/test)
+
+Grâce à Sans-IO, tester notre implémentation consiste simplement à executer `Step` et à valider des invariants du protocoles. En particulier, pour Raft, les invariants testés sont :
+
+- **Invariant de Safety** :
+  - `CommitIndex` ne peut que croitre et reste à l'intérieur du Raft log.
+  - Les entrées commités sont identique entre tout les noeuds.
+  - Un seul leader par term, et le leader a voté pour lui même, et il possède toute les entrées commités
+- **Invariant de storage** :
+  - ...
+- **Invariant de sortie**:
+  - ...
+
+Le but du harnais est de simuler un cluster Raft. Il instancie des vrais `core` et simule le transport réseau, la persistence sur disque et l'horloge, ainsi que les commandes récu de l'utilisateur, comme `Propose`, `Transfer`, `AddMember`, `RemoveMember`. L'avantage de cette approche est que l'on controle tres simplement tout ce qui est en dehors du protocole lui même. Tout les effets de bords sont simulés de façon déterministe dans le harnais avec un générateur d'aléatoire seedé. On peut donc rejouer des scenarios facilement, mais également faire du fuzzing logique pour decouvrir des sequence d'évenement qui violent les invariants du protocole.
+
+```go
+f.Fuzz(func(t *testing.T, seed uint64) {
+  c, err := harness.New(
+    3,
+    harness.WithSeed(seed),
+    harness.WithChaos(
+      harness.ChaosConfig{
+        Drop:     10, // %
+        Delay:    20, // %
+        Crash:     1, // %
+        Restart:  10, // %
+      }),
+  )
+  for range 100 {
+    if err := c.Tick(); err != nil { // Echoue à la violation d'un invariant
+      t.Fatal(err)
+    }
+    // Déclenche des évenements utilisateur: Propose, Transfer, AddMember, RemoveMember.
+}
+```
+
+Dans cet example
+
+---
+
 C'est probablement la partie la plus intéressante de l'article. Il faut montrer le bénéfice concret plutôt que simplement l'affirmer.
 
 Reprendre exactement le scénario de la section 2.
@@ -300,3 +345,9 @@ Tu peux ensuite élargir sur les stratégies de test rendues possibles :
 - Simulation de pertes, duplications et réordonnancement de messages.
 - Tests de scénarios de panne complexes.
   L'idée est de montrer que tu ne testes plus seulement des fonctions, mais que tu peux explorer des comportements du protocole.
+
+---
+
+<br/>
+
+# 5. Demo
