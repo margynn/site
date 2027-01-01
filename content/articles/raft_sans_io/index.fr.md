@@ -7,20 +7,20 @@ toc = true
 readingTime = true
 +++
 
-En 2022, à une époque où les humains écrivaient encore du code à la main, j'avais décidé d'implémenter le protocole Raft en Go. C'était surtout un prétexte pour mettre en pratique mon apprentissage du Go et m'attaquer à un sujet qui m'intéressait : les systèmes distribués, et plus particulièrement le problème du consensus.
+En 2022 j'avais décidé d'implémenter le protocole Raft en Go surtout comme un prétexte pour apprendre le language et m'attaquer à un sujet qui m'intéressait : les systèmes distribués, et plus particulièrement le problème du consensus.
 
 J'avais implémenté les bases du protocole, résumées à la page 4 du [papier original](https://raft.github.io/raft.pdf). C'est-à-dire les deux fonctionnalités principales de Raft : **l'élection du leader** et **la réplication du log**.
 
-A posteriori, je me suis rendu compte que cette implémentation était truffée de bugs et de race conditions. Mon principal regret était le manque de tests et, plus généralement, le manque de garanties quant au respect du protocole.
+A posteriori, je me suis rendu compte que cette implémentation était truffée de bugs et de "race conditions". Mon principal regret fut le manque de tests et le manque de garanties quant au respect du protocole et de ses invariants.
 
-Avec le recul, je pense qu'implémenter un protocole ne consiste pas seulement à écrire du code qui en suit la spécification. Il faut aussi être capable de montrer que c'est bien le cas. La couverture de tests, le fuzzing, les tests de propriétés ou encore les preuves formelles sont autant de moyens d'y parvenir. En réalité, je pense que ces deux aspects sont tout aussi importants : implémenter le protocole et s'assurer, autant que possible, que l'implémentation est correcte.
+Avec le recul, j'ai acquis une conviction : fournir des garanties que le code respecte la specification, est au moins aussi important que le code lui-même. La couverture de tests, le fuzzing, les tests de propriétés ou encore les preuves formelles sont autant de moyens d'y parvenir.
 
-Le principal défaut de mon implémentation de l'époque était qu'elle n'avait pas été pensée pour être testée. Le cœur du protocole était entièrement mêlé à des opérations d'I/O asynchrones (goroutines, appels réseau, accès disque, etc.). Cela rendait toute tentative de test d'intégration complexe, puisqu'il fallait mocker une partie importante du système.
+Le défaut majeur de mon implémentation de l'époque fut qu'elle ne soit pas pensée pour être testée dès le départ. Le cœur du protocole était entièrement mêlé à des opérations d'I/O asynchrones (goroutines, channels, appels réseau, accès disque, etc.). Cela rendait toute tentative de validation complexe, puisqu'il fallait mocker une partie importante du système et introduire du temps réel dans les tests.
 
-Depuis cette expérience, j'ai approfondi ma compréhension de Go, de Rust, des systèmes distribués et de l'architecture logicielle. J'ai donc décidé de reprendre ce sujet en décembre 2026, avec une idée simple : repartir de zéro, mais cette fois avec une architecture pensée dès le départ pour faciliter les tests et vérifier que l'implémentation respecte les invariants du protocole Raft.
+Depuis cette expérience, j'ai approfondi ma compréhension de Go, de Rust, des systèmes distribués et de l'architecture logicielle. J'ai donc décidé de reprendre ce sujet en décembre 2026, avec une ambition simple : repartir de zéro, mais cette fois avec une architecture pensée dès le départ pour faciliter les tests et garantir que l'implémentation respecte les invariants du protocole Raft.
 
 {{< alert type="info"  >}}
-Le sujet de cet article est de montrer comment l'approche [Sans-IO](https://sans-io.readthedocs.io/) m'a permis de repartir sur des bases saines et d'implémenter un protocole pensé pour être testable et facile à maintenir.
+Le sujet de cet article est de montrer comment l'approche [Sans-IO](https://sans-io.readthedocs.io/) m'a permis d'implémenter Raft pour être testable et facile à maintenir.
 {{< /alert >}}
 
 [Code source de Graft.](https://github.com/margynn/Graft)
@@ -31,20 +31,20 @@ Le sujet de cet article est de montrer comment l'approche [Sans-IO](https://sans
 
 # 1. Qu'est-ce que Raft ? Qu'est-ce qu'un système distribué ?
 
-Le sujet de cet article n'est pas d'expliquer Raft en détail. Pour cela, je vous renvoie directement au papier original, qui est suffisamment clair et accessible. Néanmoins, quelques rappels seront utiles pour comprendre la suite.
+Je ne compte pas expliquer Raft en détail. Pour cela, je vous renvoie directement au papier original, qui est limpide et accessible. Néanmoins, quelques rappels seront utiles pour comprendre la suite.
 
 Premièrement:
 
 > Un système distribué est un ensemble de processus indépendants qui communiquent et se coordonnent à travers un réseau.
 
-On peut, par exemple, imaginer un groupe de serveurs Linux qui communiquent entre eux. Deux caractéristiques pour les définir :
+Par exemple, un groupe de serveurs Linux qui communiquent entre eux. Il y a deux caractéristiques fondamentales pour les définir :
 
 1. **Les processus sont indépendants** : ils ne partagent pas de mémoire. Leur seul moyen de communiquer est l'échange de messages via le réseau.
-2. **Le réseau est imparfait** : les messages peuvent être perdus, dupliqués, retardés ou reçus dans le désordre. Les délais de transmission sont variables et imprévisibles.
+2. **Le réseau est chaotique** : les messages peuvent être perdus, dupliqués, retardés, reçus dans le désordre. Les délais de transmission sont variables et imprévisibles.
 
 Deuxièmement, c'est dans ce contexte qu'intervient le problème du **consensus**.
 
-> Comment faire en sorte que plusieurs processus indépendants s'accordent sur une même décision, alors même que certains peuvent tomber en panne et que le réseau ne garantit ni la livraison ni les délais de transmission des messages ?
+> Comment faire en sorte qu'un groupe de processus indépendants s'accordent sur une même décision, alors même que certains peuvent tomber en panne et que le réseau ne garantit ni la livraison ni les délais de transmission des messages ?
 
 C'est précisément le problème que cherche à résoudre Raft. Le consensus joue un rôle important dans la construction de systèmes distribués robustes. Il permet à un groupe de processus de s'accorder sur une même décision et de maintenir un état cohérent malgré les pannes de certains membres.
 
@@ -56,13 +56,13 @@ Un algorithme de consensus doit garantir trois propriétés fondamentales :
 
 {{< collapse title="Prenons un exemple" >}}
 
-On considère trois serveurs : A, B et C. Ils doivent se mettre d'accord sur une valeur, par exemple `x = 42`. Les propriétés du consensus sont alors les suivantes :
+On considère trois processus : A, B et C. Ils doivent se mettre d'accord sur une valeur, par exemple `x = 42`. Les propriétés du consensus sont alors les suivantes :
 
-- **Validity** : si les serveurs décident `x = 42`, cette valeur doit avoir été proposée par au moins un serveur.
+- **Validity** : si les processus décident `x = 42`, cette valeur doit avoir été proposée par au moins un serveur.
 - **Agreement** : si A décide `x = 42`, B et C ne peuvent pas décider d'une valeur différente.
 - **Termination** : chaque serveur qui fonctionne correctement finit par prendre une décision.
 
-Dans le cas de Raft, un groupe de `2N+1` serveurs peut tolérer jusqu'à `N` pannes. Sans entrer dans les détails, Raft suppose uniquement des pannes dites _non-byzantines_ : les membres du groupe respectent le protocole, mais peuvent tomber en panne ou devenir injoignables. Aucun serveur ne cherche volontairement à tromper les autres en envoyant des messages malicieux.
+Dans le cas de Raft, un groupe de `2N+1` processus peut tolérer jusqu'à `N` pannes. Sans entrer dans les détails, Raft suppose uniquement des pannes dites _non-byzantines_ : les membres du groupe respectent le protocole, mais peuvent tomber en panne ou devenir injoignables. Aucun processus ne cherche volontairement à tromper les autres en envoyant des messages malicieux.
 
 {{< imgproc "meme.jpg" Fit "400x400" center />}}
 {{< /collapse >}}
@@ -77,7 +77,7 @@ Mon implémentation de 2022 tournait autour d'une structure `Node`, qui contenai
 
 ```go
 func run(node) {
-    loop {
+    for {
         select {
         case <-electionTimer:        go becomeCandidate(node)   // vrai timer, durée aléatoire
         case <-heartbeatTicker:      go sendHeartbeats(node)    // appels réseau
@@ -121,9 +121,9 @@ func sendHeartbeats(node) {
 }
 ```
 
-Le problème est visible : **la logique du protocole, les décisions de Raft, est éparpillée entre la boucle principale, les handlers réseau et les goroutines du leader.** Chaque décision déclenche des effets de bord (disque, timer, réseau) de manière asynchrone, et l'état est modifié de manière concurrente depuis plusieurs goroutines. Le résultat dépend donc de l'horloge, du réseau et de l'ordonnanceur de Go.
+Le problème est visible : **la logique du protocole, les décisions de Raft, est éparpillée entre la boucle principale, les handlers réseau et les goroutines du leader.** Chaque décision déclenche des effets de bord (disque, timer, réseau) de manière asynchrone, et l'état est modifié de manière concurrente depuis plusieurs goroutines.
 
-Pour la suite, définissons un scénario que nous allons essayer de tester avec les deux implémentations.
+Le résultat dépend donc de l'horloge, du réseau et de l'ordonnanceur de Go. Imaginons le scenario suivant :
 
 ```md
 Scenario:
@@ -136,7 +136,7 @@ Scenario:
 Objectif: La commande reçue par A n'a pas été appliquée.
 ```
 
-Avec cette architecture, tester ce scénario implique de démarrer trois nœuds avec de vrais serveurs gRPC, de couper le réseau de A au bon moment, d'attendre qu'une élection aléatoire aboutisse avec des `sleep`, puis d'inspecter un état encore modifié par plusieurs goroutines. Un test lent, instable, et impossible à rejouer à l'identique.
+Avec cette architecture, tester ce scénario implique de démarrer trois `Node` avec de vrais serveurs gRPC, de couper le réseau de A au bon moment, d'attendre qu'une élection aléatoire aboutisse avec des `sleep`, puis d'inspecter un état encore modifié par plusieurs goroutines. **Un test lent, instable, et non déterministe.**
 
 ---
 
@@ -144,16 +144,25 @@ Avec cette architecture, tester ce scénario implique de démarrer trois nœuds 
 
 # 3. Sans-IO : séparer le protocole de ses effets de bord
 
-Sans-IO est une approche d'architecture logicielle qui consiste à séparer la logique d'un protocole de ses effets de bord (réseau, disque, timers, etc.). Le cœur du protocole ne réalise aucune opération d'I/O : il reçoit des événements en entrée et produit des actions en sortie, que le reste du système se charge d'exécuter.
-
-La documentation officielle de Sans-IO décrit quatre avantages principaux :
+Sans-IO est une approche d'architecture logicielle qui consiste à séparer la logique d'un protocole de ses effets de bord (réseau, disque, timers, etc.). La documentation de Sans-IO décrit les quatre avantages de cette approche :
 
 1. **Simplicity** : le cœur du protocole ne se soucie pas des erreurs réseau ou des opérations d'I/O. Il se concentre uniquement sur la logique du protocole.
 2. **Testability** : sans I/O ni contrôle asynchrone, le comportement devient déterministe et beaucoup plus simple à tester.
 3. **Correctness** : la simplicité et la testabilité permettent d'augmenter la couverture de tests et d'avoir davantage confiance dans la correction de l'implémentation.
 4. **Reusability** : le cœur du protocole est indépendant du mécanisme d'I/O et peut donc être réutilisé avec différents transports et modèles d'exécution.
 
-En Sans-IO, on se retrouve en réalité à écrire une machine à états du protocole! Tout le protocole passe par une fonction synchrone et déterministe : `Step`. Les entrées et les sorties sont des types fermés sur lesquels il est facile de faire un `switch`.
+La documentation ne contient aucun exemple de code. Elle contient seulement des recommandations et un argumentaire pour la séparation protocole / IO. Pendant mon implémentation je suis parti sur la distinction suivante entre deux composants principaux :
+
+- **Core / protocol** : Le cœur du protocole, ne réalise aucune opération d'I/O : il reçoit des événements en entrée et produit des actions en sortie et des changements d'états.
+- **Driver / IO** : L'orchestrateur du cœur, il n'a aucune connaissance du protocole. Il execute toute les opérations d'I/O : disque, réseau, asynchronisme, channels, serialisation etc.
+
+<br/>
+
+## 3.1. Core
+
+[Code source du Core](https://github.com/margynn/Graft/blob/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/core)
+
+**En Sans-IO, on se retrouve en réalité à écrire une machine à états du protocole!** Tout le protocole passe par une fonction **synchrone et déterministe** : `Step`. Les entrées et les sorties sont des types fermés sur lesquels il est facile de faire un `switch`.
 
 ```go
 // Ce qui peut arriver au nœud
@@ -183,28 +192,32 @@ func (n *Node) onTick() []Output {
 }
 ```
 
-[Code source de step.go](https://github.com/margynn/Graft/blob/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/core/step.go)
-
-Dans cette implémentation, le cœur ne connaît rien des effets de bord. Ni l'horloge, ni le réseau, ni le disque. Toutes les interactions passent par des entrées/sorties typées. Par exemple, le temps n'existe pour lui qu'à travers des entrées `Tick`, émises depuis l'extérieur, qu'il se contente de compter.
+Dans cette implémentation, le `core` ne connaît rien des effets de bord. Ni l'horloge, ni le réseau, ni le disque. Toutes les interactions passent par des entrées/sorties typées. Par exemple, le temps n'existe pour lui qu'à travers des entrées `Tick`, émises depuis l'extérieur, qu'il se contente de compter.
 L'aléa du timeout d'élection vient d'un générateur initialisé avec un seed (`WithSeed`) : avec le même seed et les mêmes entrées, on obtient les mêmes sorties.
 
-Dans le cœur, aucune concurrence, aucune goroutine, pas besoin de mutex ou de channels. L'implémentation est déterministe et garantit :
+Dans le `core`, aucune concurrence, aucune goroutine, pas besoin de mutex ou de channels. L'implémentation est déterministe et garantit :
 
 - Que les mêmes entrées, à état initial identique, produisent les mêmes sorties et le même état final.
-- Que toutes les branches du cœur peuvent être atteintes en fournissant les bonnes entrées.
+- Que toutes les branches du `core` peuvent être atteintes en fournissant les bonnes entrées.
 - Que chaque transition est reproductible, ce qui facilite le diagnostic et la reproduction des bugs.
 
 On peut également vérifier facilement les invariants du protocole à chaque étape : un seul leader par terme, la cohérence des logs, la sécurité des entrées commitées et l'application des entrées dans le bon ordre.
 
-Enfin, il devient très simple de simuler les aléas du réseau. Le test peut décider manuellement de supprimer, retarder, dupliquer ou réordonner les messages que les nœuds doivent s'échanger. Tout cela sans avoir besoin de mocker le réseau, ni de créer de véritables connexions pour les tests.
+Enfin, il devient trivial de simuler les aléas du réseau. Puisque le `core` expose uniquement des entrées sorties de messages, on peut simuler l'aléatoire du réseau en supprimant, retardant, dupliquant, reordonnant les messages entres intances de `core`. Les tests du `core` ne doivent plus mocker aucun IO, ils peuvent juste simuler leurs effets simplement.
 
-Les effets de bord doivent bien vivre quelque part, non ? C'est vrai, et ils vivent à l'extérieur du cœur : dans le `Driver`.
+<br/>
 
-[Code source du Driver](https://github.com/margynn/Graft/tree/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/driver)
+## 3.2. Driver
 
-Le rôle du `Driver` est d'orchestrer le cœur du nœud et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes interfaces fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle et les goroutines. Il ne prend aucune décision Raft : il exécute les sorties de `Step`, dans l'ordre.
+[Code source du driver](https://github.com/margynn/Graft/tree/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/driver)
+
+Puisque le `core` n'execute aucun IO, les effets de bord doivent bien vivre quelque part. Ils vivent à l'extérieur du `core` : dans le `driver`.
+
+Le rôle du `driver` est d'orchestrer le `core` et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes dependances fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle et les goroutines. Il ne prend aucune décision protocolaire : il exécute les sorties de `Step`, dans l'ordre, et fournis une API pour l'utilisateur.
 
 {{< svg "driver.svg" >}}
+
+Ce qui signifie qu'un utilisateur de la librarie ne doit interagir qu'avec le `driver`, jamais avec le `core` directement. Le `driver` fournit les abstractions de `Storage` (pour le Raft log), `StateMachine` (pour la machine à état), `Transport` (pour le transport de messages entre noeuds), et l'utilisateur fournit des implémentations concrètes.
 
 ```go
 // Où écrire : un simple key → blob durable. Le driver gère les clés et le format.
@@ -239,13 +252,26 @@ func (d *Driver) Run() {
     for c in collect[Commit](out) { d.applier <- c.entries }     // 3. StateMachine.Apply, dans l'ordre du log
   }
 }
+
+func main() {
+    // Initialisation du driver
+  d, _ := driver.New(store, transport, fsm)
+  defer d.Stop()
+
+  // Ecriture (repliquée & appliquée)
+  p, _ := d.Propose(ctx, []byte("hello=world"))
+  _, _ = p.Wait(ctx)
+
+  // Lecture linearisable
+  if err := d.ReadIndex(ctx); err == nil {
+    val, _ := fsm.Get("hello")
+  }
+}
 ```
 
-C'est là tout l'intérêt de Sans-IO : **le cœur décide, le Driver exécute**. L'ordre des effets de bord (écrire, puis envoyer, puis appliquer) n'est plus éparpillé dans le code du protocole : il est décidé à un seul endroit.
+C'est là tout l'intérêt de Sans-IO : **le `core` décide, le `driver` exécute**. Évidemment, la complexité n'a pas disparu totalement. Le `driver` a toujours ses goroutines, ses timers et ses appels réseau. Mais elle est maintenant isolée dans un code volontairement « bête », qui ne connaît rien du protocole.
 
-Évidemment, la complexité n'a pas disparu par magie. Le Driver a toujours ses goroutines, ses timers et ses appels réseau. Mais elle est maintenant isolée dans un code volontairement « bête », qui ne connaît rien du protocole.
-
-Et le cœur, lui, peut être réutilisé avec n'importe quel transport, stockage ou modèle d'exécution. Et c'est là que ça devient intéressant : pour tester le protocole, on n'a même plus besoin du Driver. Il suffit d'appeler `Step`.
+Et le `core`, lui, peut être réutilisé avec n'importe quel `Transport`, `Stockage` ou `StateMachine`. Et c'est là que ça devient intéressant : pour tester le protocole, on n'a même plus besoin du `driver`. Il suffit d'appeler `Step`.
 
 ---
 
