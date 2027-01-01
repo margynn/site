@@ -23,7 +23,7 @@ Depuis cette expérience, j'ai approfondi ma compréhension de Go, de Rust, des 
 Le sujet de cet article est de montrer comment l'approche [Sans-IO](https://sans-io.readthedocs.io/) m'a permis d'implémenter Raft pour être testable et facile à maintenir.
 {{< /alert >}}
 
-[Code source de Graft.](https://github.com/margynn/Graft)
+{{< linkcard url="https://github.com/margynn/Graft" title="Graft — Code source sur GitHub" description="Implémentation Sans-IO du protocole Raft en Go, avec harnais de simulation déterministe et fuzzing." >}}
 
 ---
 
@@ -136,16 +136,16 @@ Le problème est visible : **la logique du protocole, les décisions de Raft, es
 
 Le résultat dépend donc de l'horloge, du réseau et de l'ordonnanceur de Go. Imaginons le scénario suivant :
 
-```md
-Scénario :
+{{< steps >}}
 
-1. A est leader et reçoit une commande.
-2. A perd la connexion avec le reste du cluster avant de répliquer la commande.
-3. B est élu leader.
-4. A retrouve le réseau.
+1. **A** est leader et reçoit une commande.
+2. **A** perd la connexion avec le reste du cluster avant de répliquer la commande.
+3. **B** est élu leader.
+4. **A** retrouve le réseau.
 
-Objectif : La commande reçue par A n'a pas été appliquée.
-```
+{{< /steps >}}
+
+**Objectif** : la commande reçue par **A** n'a pas été appliquée.
 
 Avec cette architecture, tester ce scénario implique de démarrer trois `Node` avec de vrais serveurs gRPC, de couper le réseau de A au bon moment, d'attendre qu'une élection aléatoire aboutisse avec des `sleep`, puis d'inspecter un état encore modifié par plusieurs goroutines. **Un test lent, instable, et non déterministe.**
 
@@ -171,7 +171,7 @@ La documentation ne contient aucun exemple de code. Elle contient seulement des 
 
 ## 3.1. Core
 
-[Code source du Core](https://github.com/margynn/Graft/blob/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/core)
+[Code source du core](https://github.com/margynn/Graft/blob/7a1b69b8afdaca3dbe5cfc4dcad2389a94708079/core)
 
 **En Sans-IO, on se retrouve en réalité à écrire une machine à états du protocole!** Tout le protocole passe par une fonction **synchrone et déterministe** : `Step`. Les entrées et les sorties sont des types fermés sur lesquels il est facile de faire un `switch`.
 
@@ -296,14 +296,20 @@ Et le `core`, lui, peut être réutilisé avec n'importe quel `Transport`, `Stoc
 
 Grâce à Sans-IO, tester notre implémentation consiste simplement à exécuter `Step` et à valider des invariants du protocole. En particulier, pour Raft, les invariants testés sont :
 
-| Invariant            | Ce qui est vérifié                                                                              |
+{{< table col-header >}}
+| Invariant | Ce qui est vérifié |
 | -------------------- | ----------------------------------------------------------------------------------------------- |
-| Election Safety      | Au plus un leader par terme.                                                                    |
-| Leader Completeness  | Un nouveau leader possède toutes les entrées déjà commitées des termes précédents.              |
-| State Machine Safety | Une entrée commitée à un index est la même sur tous les nœuds.                                  |
-| Log Matching         | Si deux logs ont une entrée de même index et même terme, ils sont identiques jusqu'à cet index. |
+| Election Safety | Au plus un leader par terme. |
+| Leader Completeness | Un nouveau leader possède toutes les entrées déjà commitées des termes précédents. |
+| State Machine Safety | Une entrée commitée à un index est la même sur tous les nœuds. |
+| Log Matching | Si deux logs ont une entrée de même index et même terme, ils sont identiques jusqu'à cet index. |
+{{< /table >}}
 
-Le but du harnais est de simuler un cluster Raft. Il instancie des nœuds / `core` et simule le transport réseau, la persistance sur disque et l'horloge, ainsi que les commandes reçues de l'utilisateur, comme `Propose`, `Transfer`, `AddMember`, `RemoveMember`. L'avantage de cette approche est que l'on contrôle très simplement tout ce qui est en dehors du protocole lui-même. Tous les effets de bord sont simulés de façon déterministe dans le harnais avec un générateur d'aléatoire seedé. On peut donc rejouer des scénarios facilement, mais également faire du **fuzzing** logique (générer des milliers de séquences aléatoires d'événements et de pannes) pour découvrir des cas qui violent les invariants du protocole.
+Le but du harnais est de simuler un cluster Raft. Il instancie des nœuds / `core` et simule le transport réseau, la persistance sur disque et l'horloge, ainsi que les commandes reçues de l'utilisateur, comme `Propose`, `Transfer`, `AddMember`, `RemoveMember`.
+
+L'avantage de cette approche est que l'on contrôle très simplement tout ce qui est en dehors du protocole lui-même. Tous les effets de bord sont simulés de façon déterministe dans le harnais avec un générateur d'aléatoire seedé.
+
+On peut donc rejouer des scénarios facilement, mais également faire du **fuzzing** logique (générer des milliers de séquences aléatoires d'événements et de pannes) pour découvrir des cas qui violent les invariants du protocole.
 
 ```go
 f.Fuzz(func(t *testing.T, seed uint64) {
@@ -359,12 +365,13 @@ func TestScenario(t *testing.T) {
 
 On ne teste plus seulement les fonctions individuelles du `core` mais le comportement du protocole et ses invariants. C'est ce qui donne une confiance élevée que l'implémentation suit bien la spécification. Et cela est rendu complètement trivial grâce à l'architecture choisie et pensée dès le départ pour être testée.
 
-Bien sûr il y a aussi quelques limites, qu'il faut garder à l'esprit :
+{{< alert type="warning" title="Limites à garder à l'esprit" >}}
 
 - **Verbosité** : les opérations asynchrones complexes nécessitent davantage d'états intermédiaires.
-- **Allocations mémoire** : les échanges Input/Output entraînent des allocations supplémentaires.
-- **Responsabilité du driver** : le core ne garantit pas que le driver respecte les préconditions de persistance et d'envoi.
-- **Pas de parallélisme** : le core est séquentiel. Les tâches CPU lourdes doivent être déléguées au driver.
+- **Allocations mémoire** : les échanges `Input`/`Output` entraînent des allocations supplémentaires.
+- **Responsabilité du driver** : le `core` ne garantit pas que le `driver` respecte les préconditions de persistance et d'envoi.
+- **Pas de parallélisme** : le `core` est séquentiel. Les tâches CPU lourdes doivent être déléguées au `driver`.
+  {{< /alert >}}
 
 <br/>
 
