@@ -1,7 +1,0 @@
-{{ define "main" }}
-<article class="post">
-  <h1 class="post-title">{{ .Title | markdownify }}</h1>
-  {{ with .Params.github }}<p><a class="link-bare" href="{{ . }}" target="_blank" rel="noopener">[GitHub]</a></p>{{ end }}
-  <div class="post-content">{{ .Content }}</div>
-</article>
-{{ end }}

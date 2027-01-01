@@ -12,10 +12,3 @@ document.addEventListener("keydown", (e) => {
   sel.removeAllRanges();
   sel.addRange(range);
 });
-
-// Spoiler
-document.querySelectorAll(".spoiler").forEach((el) => {
-  const reveal = () => el.classList.toggle("spoiler--revealed");
-  el.addEventListener("click", reveal);
-  el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") reveal(); });
-});

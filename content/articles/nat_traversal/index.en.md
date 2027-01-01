@@ -40,7 +40,7 @@ Isolating devices on private networks helps prevent incoming traffic, even witho
 
 ## IPv4 address exhaustion
 
-The Internet Protocol is the protocol at the heart of data routing on the Internet. IPv4, the most widely deployed version of the IP protocol, was formalized in 1981 in [**RFC 791**](https://www.rfc-editor.org/info/rfc791).
+The Internet Protocol is the protocol at the heart of data routing on the Internet. IPv4, the most widely deployed version of the IP protocol, was formalized in 1981 in [RFC 791](https://www.rfc-editor.org/info/rfc791).
 
 An IPv4 address is encoded on 32 bits, which represents a range of `1<<32 = 4_294_967_296` addresses. That's about 4 billion routable IPv4 addresses on the public Internet. This is not enough to assign a unique IPv4 address to every device connected to the Internet.
 
@@ -48,7 +48,7 @@ An IPv4 address is encoded on 32 bits, which represents a range of `1<<32 = 4_29
 IPv6 solves this problem by using 128-bit addresses, i.e. `1<<128 ≈ 3.4×10^38` possible addresses. But since IPv6 deployment is gradual, IPv4 remains widely used.
 {{< /alert >}}
 
-The solution to IPv4 address exhaustion is described in [**RFC 1918**](https://www.rfc-editor.org/info/rfc1918) and consists of reusing IPv4 addresses on private networks without worrying about their uniqueness on a global scale. In particular, three ranges are reserved for this purpose:
+The solution to IPv4 address exhaustion is described in [RFC 1918](https://www.rfc-editor.org/info/rfc1918) and consists of reusing IPv4 addresses on private networks without worrying about their uniqueness on a global scale. In particular, three ranges are reserved for this purpose:
 
 - `10.0.0.0/8`
 - `172.16.0.0/12`
@@ -86,7 +86,7 @@ Moreover, the peers themselves don't know their own _(public IP; public port)_: 
 
 # 4. Discovering your public address with STUN
 
-The first step in attempting to traverse NAT is to find out the _(public IP; public port)_ resolution performed by the NAT. This information is needed by the remote peer to route its packets. [**RFC 8489**](https://www.rfc-editor.org/info/rfc8489/) defines a suite of tools for NAT traversal. The abstract states:
+The first step in attempting to traverse NAT is to find out the _(public IP; public port)_ resolution performed by the NAT. This information is needed by the remote peer to route its packets. [RFC 8489](https://www.rfc-editor.org/info/rfc8489/) defines a suite of tools for NAT traversal. The abstract states:
 
 > "Session Traversal Utilities for NAT (STUN) is a protocol that serves
 > as a tool for other protocols in dealing with NAT traversal. It can
@@ -424,4 +424,4 @@ NATs actually have two independent decisions to make: which public port to assig
 
 Then, the firewall can still add its own rules and block incoming UDP packets, possibly depending on their origin. On home networks, NAT punching is generally feasible (notably to enable P2P applications, online games, and others).
 
-In cases where NAT hole punching isn't possible, there's a fallback solution: TURN [**RFC 8656**](https://www.rfc-editor.org/info/rfc8656/). Both peers each establish an outgoing connection to a relay server, which relays their packets. TURN works as long as both peers can reach the relay (which is generally directly addressable). The trade-off is the high bandwidth cost on the relay server and possibly additional latency since the traffic passes through an intermediary.
+In cases where NAT hole punching isn't possible, there's a fallback solution: TURN [RFC 8656](https://www.rfc-editor.org/info/rfc8656/). Both peers each establish an outgoing connection to a relay server, which relays their packets. TURN works as long as both peers can reach the relay (which is generally directly addressable). The trade-off is the high bandwidth cost on the relay server and possibly additional latency since the traffic passes through an intermediary.

@@ -3,7 +3,7 @@
 {{ range .Pages }}
 <article class="item item--wide">
   <div>
-    <a class="item__title" href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a>
+    <a class="item__title" href="{{ .Params.github }}" target="_blank" rel="noopener">{{ .Title | markdownify }}</a>
     {{ with .Params.github }}<a class="project-github" href="{{ . }}" target="_blank" rel="noopener" aria-label="GitHub">{{ os.ReadFile "static/icons/github.svg" | safeHTML }}</a>{{ end }}
     {{ with .Description }}<p class="item__desc">{{ . }}</p>{{ end }}
   </div>

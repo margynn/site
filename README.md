@@ -2,16 +2,16 @@ Personal site built with [Hugo](https://gohugo.io).
 
 ## Commands
 
-| Command                            | Description                            |
-| ---------------------------------- | -------------------------------------- |
-| `hugo server -D`                   | Start dev server (includes drafts)     |
-| `hugo new content posts/<slug>.md` | Create a new post                      |
-| `hugo`                             | Build site to `./public/`              |
-| `hugo --minify`                    | Build with minified output             |
-| `hugo config`                      | Display resolved configuration         |
-| `hugo list all`                    | List all content                       |
-| `hugo list drafts`                 | List draft content                     |
-| `hugo env`                         | Show Hugo version and environment info |
+| Command                                        | Description                                     |
+| ---------------------------------------------- | ----------------------------------------------- |
+| `hugo server -D`                               | Dev server with live reload (includes drafts)   |
+| `hugo server -DF`                              | Same, plus future-dated content                 |
+| `hugo new content articles/<slug>/index.en.md` | New article (page bundle; `index.fr.md` for FR) |
+| `hugo new content <section>/<slug>.en.md`      | New page in `projects`, `shelf`, `thoughts`     |
+| `hugo --minify --cleanDestinationDir`          | Production build to `./public/`                 |
+| `hugo list drafts`                             | List draft content                              |
+| `hugo --printI18nWarnings`                     | Build and report missing translations           |
+| `hugo config`                                  | Show resolved configuration                     |
 
 ## Syntax highlighting
 

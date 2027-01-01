@@ -1,6 +1,6 @@
 +++
-title = "rust_zstd"
+title = "Rust Zstd"
 date = '2026-08-01'
-description = "Pure Rust Zstd decompressor."
+description = "Rust Zstd decompressor."
 github = "https://github.com/margynn/rust_zstd"
 +++

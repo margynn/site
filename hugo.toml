@@ -50,11 +50,11 @@ identifier = "shelf"
 name = "Shelf"
 url = "/shelf"
 weight = 3
-[[languages.en.menu.main]]
-identifier = "thoughts"
-name = "Traces"
-url = "/thoughts"
-weight = 4
+# [[languages.en.menu.main]]
+# identifier = "thoughts"
+# name = "Traces"
+# url = "/thoughts"
+# weight = 4
 
 [languages.fr]
 title = "Martin Guyard"
@@ -75,8 +75,8 @@ identifier = "shelf"
 name = "Étagère"
 url = "/fr/shelf"
 weight = 3
-[[languages.fr.menu.main]]
-identifier = "thoughts"
-name = "Traces"
-url = "/fr/thoughts"
-weight = 4
+# [[languages.fr.menu.main]]
+# identifier = "thoughts"
+# name = "Traces"
+# url = "/fr/thoughts"
+# weight = 4

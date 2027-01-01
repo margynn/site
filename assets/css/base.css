@@ -21,13 +21,11 @@
 /* ─── Variables ─────────────────────────────────────────────────────────────── */
 
 :root {
-  --muted: color-mix(in srgb, var(--foreground) 40%, transparent);
-  --dim: color-mix(in srgb, var(--foreground) 55%, transparent);
+  --muted: color-mix(in srgb, var(--foreground) 55%, transparent);
   --code-border: color-mix(in srgb, var(--foreground) 10%, transparent);
   --font-size: 0.875rem;
-  --fs-xs: calc(var(--font-size) * 0.8);
-  --fs-sm: calc(var(--font-size) * 0.8);
-  --fs-md: calc(var(--font-size) * 0.85);
+  --fs-sm: calc(var(--font-size) * 0.85);   /* secondary text: meta, tags, nav, toc, captions */
+  --fs-code: calc(var(--font-size) * 0.95);
   --line-height: 1.35em;
   --radius-sm: 2px;
   --radius-md: 3px;
@@ -77,8 +75,8 @@ body {
 }
 
 h1 { font-size: calc(var(--font-size) * 1.45); }
-h2 { font-size: calc(var(--font-size) * 1.35); }
-h3 { font-size: calc(var(--font-size) * 1.15); }
+h2 { font-size: calc(var(--font-size) * 1.2); }
+h3 { font-size: calc(var(--font-size) * 1.05); }
 h4, h5, h6 { font-size: var(--font-size); }
 h1, h2, h3, h4, h5, h6, p, ul, ol, img, figure, video, table { margin: 16px 0; }
 
@@ -97,9 +95,9 @@ figure { width: fit-content; }
 :is(img, figure).right  { margin-left: auto; }
 figure img, figure video { margin-bottom: 0; }
 figure figcaption {
-  color: var(--dim);
+  color: var(--muted);
   text-align: center;
-  font-size: calc(var(--font-size) * 0.9);
+  font-size: var(--fs-sm);
   margin-top: 6px;
   padding: 0 4px;
 }
@@ -107,7 +105,7 @@ figure figcaption p:first-child { margin-top: 0; }
 
 ul, ol { margin-left: 4ch; padding: 0; }
 ul ul, ul ol, ol ul, ol ol { margin-top: 0; }
-li::marker { color: var(--accent); }
+li::marker { color: var(--muted); }
 li { position: relative; }
 
 code, kbd {
@@ -117,7 +115,7 @@ code, kbd {
   border-radius: var(--radius-sm);
   padding: 0 6px;
   margin: 0 2px;
-  font-size: calc(var(--font-size) * 0.95);
+  font-size: var(--fs-code);
 }
 kbd {
   border-top: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
@@ -131,7 +129,7 @@ pre {
   tab-size: 4;
   background: color-mix(in srgb, var(--foreground) 5%, transparent) !important;
   color: var(--foreground);
-  font-size: calc(var(--font-size) * 0.95);
+  font-size: var(--fs-code);
   overflow: auto;
   border: 1px solid var(--code-border);
 }
@@ -209,7 +207,7 @@ hr {
 .header__nav-link {
   color: color-mix(in srgb, var(--foreground) 65%, transparent);
   text-decoration: none;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -235,7 +233,7 @@ hr {
 
 /* ─── Footer ─────────────────────────────────────────────────────────────────── */
 
-.footer { padding: 2.5rem 0; color: var(--muted); font-size: var(--fs-md); }
+.footer { padding: 2.5rem 0; color: var(--muted); font-size: var(--fs-sm); }
 .footer a { color: inherit; text-decoration: none; }
 .footer a:hover { color: var(--accent); }
 

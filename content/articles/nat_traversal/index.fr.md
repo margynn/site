@@ -41,7 +41,7 @@ L'isolation d'équipements dans des réseaux privés permet d'éviter le trafic 
 
 ## Épuisement des adresses IPv4
 
-L'Internet Protocol est le protocole au cœur du routage des données sur Internet. IPv4, version du protocole IP le plus déployé, a été formalisé en 1981 dans la [**RFC 791**](https://www.rfc-editor.org/info/rfc791).
+L'Internet Protocol est le protocole au cœur du routage des données sur Internet. IPv4, version du protocole IP le plus déployé, a été formalisé en 1981 dans la [RFC 791](https://www.rfc-editor.org/info/rfc791).
 
 Une adresse IPv4 est encodée sur 32 bits, ça représente une plage de `1<<32 = 4_294_967_296` adresses. C'est-à-dire environ 4 milliards d'adresses IPv4 routables sur l'Internet public. C'est insuffisant pour attribuer une adresse IPv4 unique à chaque équipement connecté à Internet.
 
@@ -49,7 +49,7 @@ Une adresse IPv4 est encodée sur 32 bits, ça représente une plage de `1<<32 =
 IPv6 résout ce problème en utilisant des adresses de 128 bits, soit `1<<128 ≈ 3,4×10^38` adresses possibles. Mais le déploiement d'IPv6 étant progressif, IPv4 reste largement utilisé.
 {{< /alert >}}
 
-La solution à l'épuisement d'adresse IPv4 est décrite dans [**RFC 1918**](https://www.rfc-editor.org/info/rfc1918) et consiste à réutiliser des adresses IPv4 dans des réseaux privés sans se soucier de leur unicité à l'échelle mondiale. En particulier trois plages sont réservées à cet usage:
+La solution à l'épuisement d'adresse IPv4 est décrite dans [RFC 1918](https://www.rfc-editor.org/info/rfc1918) et consiste à réutiliser des adresses IPv4 dans des réseaux privés sans se soucier de leur unicité à l'échelle mondiale. En particulier trois plages sont réservées à cet usage:
 
 - `10.0.0.0/8`
 - `172.16.0.0/12`
@@ -87,7 +87,7 @@ D'ailleurs les pairs eux-mêmes ne connaissent pas leur _(IP publique ; port pub
 
 # 4. Découvrir son adresse publique avec STUN
 
-La première étape pour tenter de traverser le NAT c'est de connaitre la résolution _(IP publique ; port public)_ effectuée par le NAT. Cette information est nécessaire pour le pair distant pour router ses paquets. La [**RFC 8489**](https://www.rfc-editor.org/info/rfc8489/) définit une suite d'outils pour traverser un NAT. L'abstract indique :
+La première étape pour tenter de traverser le NAT c'est de connaitre la résolution _(IP publique ; port public)_ effectuée par le NAT. Cette information est nécessaire pour le pair distant pour router ses paquets. La [RFC 8489](https://www.rfc-editor.org/info/rfc8489/) définit une suite d'outils pour traverser un NAT. L'abstract indique :
 
 > "Session Traversal Utilities for NAT (STUN) is a protocol that serves
 > as a tool for other protocols in dealing with NAT traversal. It can
@@ -425,4 +425,4 @@ Les NAT ont en réalité deux décisions indépendantes à prendre : quel port p
 
 Ensuite, le pare-feu peut encore ajouter ses propres règles et bloquer les paquets UDP entrants, possiblement en fonction de leur origine. Sur les réseaux domestiques, le percement de NAT est généralement réalisable (pour permettre notamment les applications P2P, les jeux en réseau et autres).
 
-Dans les cas où le percement de NAT n'est pas possible, il y a une solution de repli : TURN [**RFC 8656**](https://www.rfc-editor.org/info/rfc8656/). Les deux pairs établissent chacun une connexion sortante vers un serveur relais, qui relaie leurs paquets. TURN fonctionne si les deux pairs peuvent joindre le relais (générallement directement addressable). La contrepartie est le coût élevé en bande passante sur le serveur relais et possiblement des latences supplémentaires puisque le trafic passe par un intermédiaire.
+Dans les cas où le percement de NAT n'est pas possible, il y a une solution de repli : TURN [RFC 8656](https://www.rfc-editor.org/info/rfc8656/). Les deux pairs établissent chacun une connexion sortante vers un serveur relais, qui relaie leurs paquets. TURN fonctionne si les deux pairs peuvent joindre le relais (générallement directement addressable). La contrepartie est le coût élevé en bande passante sur le serveur relais et possiblement des latences supplémentaires puisque le trafic passe par un intermédiaire.

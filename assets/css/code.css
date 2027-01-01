@@ -9,5 +9,4 @@
 .highlight pre { margin: 0; padding: 16px 20px; border: none; }
 pre:not(.chroma) { padding: 10px; }
 
-code { color: var(--accent); }
 pre code { color: var(--foreground); background: none; box-shadow: none; padding: 0; margin: 0; }
