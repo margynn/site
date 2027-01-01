@@ -376,3 +376,70 @@ On ne teste plus seulement les fonctions individuelles du `core` mais le comport
 <br/>
 
 # 5. Demo
+
+Graft fournit un REPL de démo pour executer un cluster Raft dans un seul process. On peut inspecter l'état du cluster, changer les membres, soumettre des commandes, etc.
+
+```sh
+go run ./example -dir ./data
+
+cluster ready (leader: node 1, dir: ./data)
+graft kv repl — type 'help' for commands
+
+> status
+node 1: role=leader    term=1 commit=1 voters=[1] learners=[]
+
+> log 1
+seg_0000000000000000: term=1 votedFor=1 snap=0 entries=1
+> seed 5
+seeded 5 keys
+
+> log 1
+seg_0000000000000000: term=1 votedFor=1 snap=0 entries=1
+seg_0000000000000001: term=1 votedFor=1 snap=0 entries=1
+seg_0000000000000002: term=1 votedFor=1 snap=0 entries=1
+seg_0000000000000003: term=1 votedFor=1 snap=0 entries=1
+seg_0000000000000004: term=1 votedFor=1 snap=0 entries=1
+seg_0000000000000005: term=1 votedFor=1 snap=0 entries=1
+
+> data
+k1 = v1
+k2 = v2
+k3 = v3
+k4 = v4
+k5 = v5
+
+> add 2
+ok
+
+> add 3
+ok
+
+> status
+node 1: role=leader    term=1 commit=10 voters=[1 2 3] learners=[]
+node 2: role=follower  term=1 commit=10 voters=[1 2 3] learners=[]
+node 3: role=follower  term=1 commit=10 voters=[1 2 3] learners=[]
+
+> log 2
+seg_0000000000000000: term=1 votedFor=0 snap=0 entries=0
+seg_0000000000000001: term=1 votedFor=0 snap=0 entries=7
+seg_0000000000000002: term=1 votedFor=0 snap=0 entries=1
+seg_0000000000000003: term=1 votedFor=0 snap=0 entries=0
+seg_0000000000000004: term=1 votedFor=0 snap=0 entries=1
+seg_0000000000000005: term=1 votedFor=0 snap=0 entries=1
+seg_0000000000000006: term=1 votedFor=0 snap=0 entries=0
+
+> transfer 2
+ok
+
+> status
+node 1: role=follower  term=2 commit=11 voters=[1 2 3] learners=[]
+node 2: role=leader    term=2 commit=11 voters=[1 2 3] learners=[]
+node 3: role=follower  term=2 commit=11 voters=[1 2 3] learners=[]
+
+> stop 2
+ok
+
+> status
+node 1: role=follower  term=3 commit=12 voters=[1 2 3] learners=[]
+node 3: role=leader    term=3 commit=12 voters=[1 2 3] learners=[]
+```
