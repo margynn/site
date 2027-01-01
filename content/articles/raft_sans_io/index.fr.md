@@ -17,7 +17,7 @@ Avec le recul, j'ai acquis une conviction : fournir des garanties que le code re
 
 Le défaut majeur de mon implémentation de l'époque fut qu'elle ne soit pas pensée pour être testée dès le départ. Le cœur du protocole était entièrement mêlé à des opérations d'I/O asynchrones (goroutines, channels, appels réseau, accès disque, etc.). Cela rendait toute tentative de validation complexe, puisqu'il fallait mocker une partie importante du système et introduire du temps réel dans les tests.
 
-Depuis cette expérience, j'ai approfondi ma compréhension de Go, de Rust, des systèmes distribués et de l'architecture logicielle. J'ai donc décidé de reprendre ce sujet en décembre 2025, avec une ambition simple : repartir de zéro, mais cette fois avec une architecture pensée dès le départ pour faciliter les tests et garantir que l'implémentation respecte les invariants du protocole Raft.
+Depuis cette expérience, j'ai approfondi ma compréhension de Go, de Rust, des systèmes distribués et de l'architecture logicielle. J'ai donc décidé de reprendre ce sujet en décembre 2026, avec une ambition simple : repartir de zéro, mais cette fois avec une architecture pensée dès le départ pour faciliter les tests et garantir que l'implémentation respecte les invariants du protocole Raft.
 
 {{< alert type="info"  >}}
 Le sujet de cet article est de montrer comment l'approche [Sans-IO](https://sans-io.readthedocs.io/) m'a permis d'implémenter Raft pour être testable et facile à maintenir.
@@ -309,7 +309,7 @@ Le but du harnais est de simuler un cluster Raft. Il instancie des nœuds / `cor
 
 L'avantage de cette approche est que l'on contrôle très simplement tout ce qui est en dehors du protocole lui-même. Tous les effets de bord sont simulés de façon déterministe dans le harnais avec un générateur d'aléatoire seedé.
 
-On peut donc rejouer des scénarios facilement, mais également faire du **fuzzing** logique (générer des milliers de séquences aléatoires d'événements et de pannes) pour découvrir des cas qui violent les invariants du protocole.
+On peut donc rejouer des scénarios facilement, mais également faire du **fuzzing** logique (générer des milliers de séquences aléatoires d'événements et de pannes) pour découvrir des cas qui violent les invariants du protocole. C'est le principe du **Deterministic Simulation Testing (DST)**, ici appliqué directement au `core` (une approche poussée encore plus loin sur toute la pile I/O par des systèmes comme FoundationDB ou TigerBeetle).
 
 ```go
 f.Fuzz(func(t *testing.T, seed uint64) {
@@ -363,7 +363,9 @@ func TestScenario(t *testing.T) {
 }
 ```
 
-On ne teste plus seulement les fonctions individuelles du `core` mais le comportement du protocole et ses invariants. C'est ce qui donne une confiance élevée que l'implémentation suit bien la spécification. Et cela est rendu complètement trivial grâce à l'architecture choisie et pensée dès le départ pour être testée.
+On ne teste plus seulement les fonctions individuelles du `core` mais le comportement du protocole et notamment ses invariants. C'est ce qui donne une confiance élevée que l'implémentation suit bien la spécification. Et cela est rendu complètement trivial grâce à l'architecture choisie et pensée dès le départ pour être testée.
+
+Cependant, bien que Sans-IO simplifie notre modèle mental de l'implémentation, il introduit aussi des limites :
 
 {{< alert type="warning" title="Limites à garder à l'esprit" >}}
 
@@ -371,13 +373,13 @@ On ne teste plus seulement les fonctions individuelles du `core` mais le comport
 - **Allocations mémoire** : les échanges `Input`/`Output` entraînent des allocations supplémentaires.
 - **Responsabilité du driver** : le `core` ne garantit pas que le `driver` respecte les préconditions de persistance et d'envoi.
 - **Pas de parallélisme** : le `core` est séquentiel. Les tâches CPU lourdes doivent être déléguées au `driver`.
-  {{< /alert >}}
 
-<br/>
+{{< /alert >}}
 
-# 5. Demo
+> J'en garde principalement qu'il faut penser la testabilité comme une contrainte dès la première ligne de code. Que séparer qui **décide** et qui **exécute** transforme des bugs impossibles à reproduire en tests déterministes. Que l'approche Sans-IO est applicable partout où la logique complexe et l'IO se mélangent (protocoles réseau, p2p…).
 
-Graft fournit un REPL de démo pour executer un cluster Raft dans un seul process. On peut inspecter l'état du cluster, changer les membres, soumettre des commandes, etc.
+{{< collapse title="Démo : Graft REPL" >}}
+Graft fournit un REPL de démo pour exécuter un cluster Raft dans un seul process. On peut inspecter l'état du cluster, changer les membres, soumettre des commandes, etc.
 
 ```sh
 go run ./example -dir ./data
@@ -443,3 +445,5 @@ ok
 node 1: role=follower  term=3 commit=12 voters=[1 2 3] learners=[]
 node 3: role=leader    term=3 commit=12 voters=[1 2 3] learners=[]
 ```
+
+{{< /collapse  >}}
