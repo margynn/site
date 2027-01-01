@@ -1,7 +1,7 @@
 +++
 title = 'Raft Sans-IO'
 date = '2026-12-30'
-description = ''
+description = 'Comment les principes de Sans-IO permettent de penser et développer des protocoles complexes avec de fortes garanties de conformité.'
 tags = ["go", "programmation", "async", "systèmes-distribués"]
 toc = true
 readingTime = true

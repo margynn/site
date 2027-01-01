@@ -1,7 +1,7 @@
 +++
 title = 'Raft Sans-IO'
 date = '2026-12-30'
-description = ''
+description = 'How Sans-IO principles help design and build complex protocols with strong correctness guarantees.'
 tags = ["go", "programming", "async", "distributed-systems"]
 toc = true
 readingTime = true
