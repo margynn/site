@@ -52,25 +52,29 @@ Un algorithme de consensus doit garantir trois propriétés fondamentales :
 
 1. **Validity** : la décision prise doit être une valeur qui a été proposée par un processus du groupe.
 2. **Agreement** : tous les processus qui prennent une décision doivent prendre la même.
-3. **Termination** : tout processus correct finit par prendre une décision.
+3. **Termination** : tout processus "correct" finit par prendre une décision.
 
 {{< collapse title="Prenons un exemple" >}}
 
 On considère trois processus : A, B et C. Ils doivent se mettre d'accord sur une valeur, par exemple `x = 42`. Les propriétés du consensus sont alors les suivantes :
 
-- **Validity** : si les processus décident `x = 42`, cette valeur doit avoir été proposée par au moins un serveur.
+- **Validity** : si les processus décident `x = 42`, cette valeur doit avoir été proposée par au moins un processus.
 - **Agreement** : si A décide `x = 42`, B et C ne peuvent pas décider d'une valeur différente.
-- **Termination** : chaque serveur qui fonctionne correctement finit par prendre une décision.
+- **Termination** : chaque processus qui fonctionne correctement finit par prendre une décision.
 
 Dans le cas de Raft, un groupe de `2N+1` processus peut tolérer jusqu'à `N` pannes. Sans entrer dans les détails, Raft suppose uniquement des pannes dites _non-byzantines_ : les membres du groupe respectent le protocole, mais peuvent tomber en panne ou devenir injoignables. Aucun processus ne cherche volontairement à tromper les autres en envoyant des messages malicieux.
 
 {{< imgproc "meme.jpg" Fit "400x400" center />}}
 {{< /collapse >}}
 
-En particulier Raft propose les interractions suivantes :
+Dans Raft, le groupe est appelé **cluster** composé de processus appelés **nœuds**. Parmi eux, un seul **leader** reçoit les commandes, les ajoute à son **log** et les réplique sur les autres nœuds, les **followers**. Une commande répliquée sur une majorité de nœuds est **commitée** : chaque nœud peut alors l'appliquer à sa **machine à états**, c'est-à-dire l'application (par exemple un store clé-valeur).
 
-- `Propose` : Un client propose une donnée au cluster Raft.
-- `Transfer` : Un client ...
+Côté utilisateur, mon implémentation expose quelques opérations, qu'on retrouvera dans les exemples :
+
+- `Propose(cmd)` : soumet une commande au cluster.
+- `ReadIndex()` : garantit une lecture à jour, sans valeur périmée.
+- `Transfer(node)` : le leader cède sa place à un autre nœud.
+- `AddMember(node)` / `RemoveMember(node)` : ajoute ou retire un nœud du cluster.
 
 ---
 
@@ -78,7 +82,7 @@ En particulier Raft propose les interractions suivantes :
 
 # 2. Le problème de mon implémentation originale
 
-Mon implémentation de 2022 tournait autour d'une structure `Node`, qui contenait l'état Raft (terme, log, rôle, etc.) et une poignée de channels servant de signaux. Une boucle principale réagissait aux timers et à ces signaux, en lançant chaque traitement dans une goroutine :
+Mon implémentation de 2022 tournait autour d'une structure `Node` qui represente le nœud, et qui contenait l'état Raft (terme, log, rôle, etc.) et une poignée de channels servant de signaux. Une boucle principale réagissait aux timers et à ces signaux, en lançant chaque traitement dans une goroutine :
 
 ```go
 func run(node) {
