@@ -2,6 +2,7 @@
 slug = "2026-08-15"
 date = '2026-08-15'
 tags = ["career"]
+draft=true
 +++
 
 Unsurprisingly, I go through interviews from time to time with startups, or talk with recruiters and founders. And for a while now, one signal has tended to come back. Generally, I try to pay attention to patterns and signals; in particular, I try to see beyond the way they first appear to me.
