@@ -33,7 +33,7 @@ Le sujet de cet article est de montrer comment l'approche [Sans-IO](https://sans
 
 Pour comprendre Raft en profondeur je vous renvoie directement au papier original, qui est limpide et accessible. Néanmoins, quelques rappels seront utiles pour comprendre la suite.
 
-Premièrement:
+Premièrement :
 
 > Un système distribué est un ensemble de processus indépendants qui communiquent et se coordonnent à travers un réseau.
 
@@ -214,7 +214,7 @@ Dans le `core`, aucune concurrence, aucune goroutine, pas besoin de mutex ou de 
 
 On peut également vérifier les invariants à chaque étape. La plupart portent sur le cluster (un seul leader par terme, les mêmes entrées commitées partout) : il suffit de faire dialoguer plusieurs `core` dans un même test.
 
-Enfin, il devient trivial de simuler les aléas du réseau. Puisque le `core` expose uniquement des entrées/sorties de messages, on peut simuler l'aléatoire du réseau en supprimant, retardant, dupliquant, réordonnant les messages entre instances de `core`. Les tests du `core` ne doivent plus mocker aucun IO, ils peuvent juste simuler leurs effets simplement.
+Enfin, il devient trivial de simuler les aléas du réseau. Puisque le `core` expose uniquement des entrées/sorties de messages, on peut simuler l'aléatoire du réseau en supprimant, retardant, dupliquant, réordonnant les messages entre instances de `core`. Les tests du `core` ne doivent plus mocker aucun IO, ils peuvent juste en simuler les effets simplement.
 
 <br/>
 
@@ -224,7 +224,7 @@ Enfin, il devient trivial de simuler les aléas du réseau. Puisque le `core` ex
 
 Puisque le `core` n'exécute aucun IO, les effets de bord doivent bien vivre quelque part. Ils vivent à l'extérieur du `core` : dans le `driver`.
 
-Le rôle du `driver` est d'orchestrer le `core` et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes dépendances fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle, les goroutines. Il ne prend aucune décision protocolaire : il exécute les sorties de `Step`, dans l'ordre, et fournit une API pour l'utilisateur.
+Le rôle du `driver` est d'orchestrer le `core` et les dépendances qui exécutent les I/O. Il reçoit les implémentations des différentes dépendances fournies par l'utilisateur (stockage, transport, machine à états), et c'est lui qui gère l'horloge réelle et les goroutines. Il ne prend aucune décision protocolaire : il exécute les sorties de `Step`, dans l'ordre, et fournit une API pour l'utilisateur.
 
 {{< svg "driver.svg" >}}
 
@@ -284,7 +284,7 @@ func main() {
 
 C'est là tout l'intérêt de Sans-IO : **le `core` décide, le `driver` exécute**. Évidemment, la complexité n'a pas disparu totalement. Le `driver` a toujours ses goroutines, ses timers et ses appels réseau. Mais elle est maintenant isolée dans un code volontairement « bête », qui ne connaît rien du protocole.
 
-Et le `core`, lui, peut être réutilisé avec n'importe quel `Transport`, `Stockage` ou `StateMachine`. Et c'est là que ça devient intéressant : pour tester le protocole, on n'a même plus besoin du `driver`. Il suffit d'appeler `Step`.
+Et le `core`, lui, peut être réutilisé avec n'importe quel `Transport`, `Storage` ou `StateMachine`. Et c'est là que ça devient intéressant : pour tester le protocole, on n'a même plus besoin du `driver`. Il suffit d'appeler `Step`.
 
 ---
 
